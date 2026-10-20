@@ -1,0 +1,10 @@
+# Tabla de Restricciones del Sistema (Constraints — CON)
+
+| ID | Restricción (Constraint) | Descripción / Origen | Impacto Arquitectónico Directo |
+| --- | --- | --- | --- |
+| **CON-01** | **Volumen y Escala Nominales** | El sistema debe operar con 15 millones de cuentas registradas y 2 millones de usuarios activos semanales. | Exige diseñar modelos de datos escalables y estrategias de particionado o almacenamiento distribuido. |
+| **CON-02** | **Heterogeneidad de Fuentes de Información** | Las reservas se obtienen de fuentes heterogéneas: ingesta de correos electrónicos, APIs externas y carga manual. | Requiere desacoplar los canales de ingesta mediante contratos unificados y un modelo canónico de dominio. |
+| **CON-03** | **Compatibilidad con Interfaces Externas** | Las integraciones dependen exclusivamente de las capacidades, protocolos e interfaces expuestas por aerolíneas, hoteles, agencias y proveedores de correo. | Obliga a implementar patrones de integración como Adapters, Wrappers o capas de anticorrupción (ACL). |
+| **CON-04** | **Acceso Multiplataforma** | Acceso obligatorio desde navegadores Web y aplicaciones móviles nativas (Android/iOS). | Requiere exponer una capa de servicios API (ej. API Gateway / Backends for Frontends) para adecuar los payloads según el cliente. |
+| **CON-05** | **Protección de Datos Sensibles y Privacidad** | Control estricto de acceso a correos e itinerarios; prohibición explícita de almacenar contraseñas o el contenido completo de los mensajes. | Uso obligatorio de delegación de credenciales (OAuth 2.0 / OpenID Connect), cifrado de tokens en reposo y aislamiento multi-tenant. |
+| **CON-06** | **Gobierno y Trazabilidad (Spec-Driven)** | Definición previa de contratos de API (OpenAPI / AsyncAPI) y documentación de decisiones mediante ADRs (*Architecture Decision Records*). | Garantiza alta mantenibilidad y permite independizar los desarrollos del frontend y el backend. |

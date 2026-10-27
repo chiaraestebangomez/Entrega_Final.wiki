@@ -247,36 +247,44 @@ graph TD
   'clusterBorder': '#30363d'
 }}}%%
 graph TB
-    classDef container fill:#3d2a0a,stroke:#ffb74d,stroke-width:3px,color:#fff3e0,rx:10,ry:10;
+    classDef client fill:#0b2f47,stroke:#4fc3f7,stroke-width:2px,color:#e1f5fe,rx:10,ry:10;
+    classDef gateway fill:#3d2a0a,stroke:#ffb74d,stroke-width:3px,color:#fff3e0,rx:10,ry:10;
     classDef module fill:#12301a,stroke:#66bb6a,stroke-width:2px,color:#e8f5e9,rx:10,ry:10;
+    classDef db fill:#2d1a3d,stroke:#ba68c8,stroke-width:2px,color:#f3e5f5;
     classDef desc fill:#0d1117,stroke:#30363d,stroke-width:1px,color:#c9d1d9,rx:6,ry:6;
 
     subgraph Leyenda["📋 Leyenda Explícita del Diagrama C&C (Iteración 1)"]
         direction TB
 
-        subgraph L1[" "]
-            direction LR
-            K1["🏛️ <b>Monolito</b>"]:::container
-            D1["<b>Caja de Contención Externa</b><br/>Frontera del artefacto<br/>ejecutable único"]:::desc
-            K1 --- D1
+        subgraph Componentes["🧱 Componentes"]
+            direction TB
+            C1["🏛️ <b>Caja de Contención Externa (Monolito)</b><br/>Frontera del artefacto ejecutable único"]:::gateway
+            C2["💻 <b>Clientes Externos</b><br/>Navegador web y app móvil que consumen la API"]:::client
+            C3["🚪 <b>Controladores API</b><br/>Punto de entrada que enruta hacia los módulos"]:::gateway
+            C4["🧩 <b>Módulos Internos</b><br/>Subdominios con responsabilidades desacopladas<br/>(incluye procesamiento asincrónico)"]:::module
+            C5[("🗄️ <b>Base de Datos</b><br/>OLTP principal y esquema / réplica OLAP")]:::db
+            C1 ~~~ C2 ~~~ C3 ~~~ C4 ~~~ C5
         end
 
-        subgraph L2[" "]
-            direction LR
-            K2["🧩 <b>Módulos Internos</b>"]:::module
-            D2["<b>Subdominios del sistema</b><br/>Organizados en código con<br/>responsabilidades desacopladas"]:::desc
-            K2 --- D2
+        subgraph Lineas["🔗 Conexiones (Líneas)"]
+            direction TB
+            A1["Cliente"]:::desc -->|"HTTPS / REST"| B1["Controladores"]:::desc
+            A2["Controladores"]:::desc -->|"Enrutamiento"| B2["Módulo"]:::desc
+            A3["Worker / Adaptador"]:::desc -->|"Cola en memoria / Llamada interna"| B3["Módulo"]:::desc
+            A4["Módulo"]:::desc -->|"Acceso a datos"| B4[("OLTP")]:::db
+            A5["Módulo Analítica"]:::desc -.->|"Lectura aislada / Réplica"| B5[("OLAP")]:::db
         end
-
-        L1 ~~~ L2
     end
 
     style Leyenda fill:#0d1117,stroke:#58a6ff,stroke-width:1.5px,color:#58a6ff
-    style L1 fill:#1f1608,stroke:#ffb74d,stroke-width:1px,stroke-dasharray:6 4
-    style L2 fill:#0f1f14,stroke:#66bb6a,stroke-width:1px,stroke-dasharray:6 4
+    style Componentes fill:#161b22,stroke:#ffb74d,stroke-width:1px,stroke-dasharray:6 4,color:#ffcc80
+    style Lineas fill:#161b22,stroke:#4fc3f7,stroke-width:1px,stroke-dasharray:6 4,color:#81d4fa
 
-    linkStyle 0 stroke:#ffb74d,stroke-width:2px
-    linkStyle 1 stroke:#66bb6a,stroke-width:2px
+    linkStyle 4 stroke:#4fc3f7,stroke-width:2px
+    linkStyle 5 stroke:#ffb74d,stroke-width:2px
+    linkStyle 6 stroke:#66bb6a,stroke-width:2px
+    linkStyle 7 stroke:#ba68c8,stroke-width:2px
+    linkStyle 8 stroke:#ba68c8,stroke-width:2px,stroke-dasharray:5 4
 ```
 
 ---

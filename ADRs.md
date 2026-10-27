@@ -145,3 +145,104 @@ Se selecciona la **Opción A**.
 | `AdaptersProvider` | Traduce llamadas a proveedores mediante `ITransportAdapter`, protegidas por Circuit Breaker y Retry. |
 | `AnalyticsModule` | Resuelve reportes de agencias sobre `DB_OLAP` en modo solo lectura. |
 | `DB_OLTP` / `DB_OLAP` | Almacenamiento transaccional y réplica analítica con replicación asíncrona. |
+
+
+# ADR-03: Alta Disponibilidad con Patroni Failover, Capa de Borde CDN y Hash Sharding en PostgreSQL
+
+**Estatus:** Aceptado (Accepted)\
+**Fecha:** 2026-10-27\
+**Decisores:** Equipo de Arquitectura de Software\
+**Iteración:** 3
+
+## 1. Contexto de la decisión
+
+Con la estructura lógica y los módulos internos definidos en las iteraciones previas, la Iteración 3 define la topología de despliegue físico/virtual y la estrategia de persistencia de datos para garantizar la continuidad del negocio y el rendimiento ante un uso masivo. Los drivers son:
+
+| Driver | Atributo | Medida de respuesta |
+| :-- | :-- | :-- |
+| **CON-01** (restricción) | Escala de cuentas | El sistema debe soportar 15 millones de cuentas de usuario, con datos particionados por hash de `usuario_id`. |
+| **QAS-08** | Picos de tráfico | Absorber picos de hasta 10× el tráfico normal sin saturar la infraestructura. |
+| **QAS-05** | Disponibilidad | 99.9 % anual, sin punto único de falla. |
+| **QAS-06** | Tolerancia a fallas | Failover automático de base de datos en ≤ 30 s con RPO = 0 (ninguna reserva confirmada se pierde). |
+| **QAS-03** | Rendimiento móvil | First Contentful Paint (FCP) ≤ 1.4 s en clientes móviles. |
+
+> Nomenclatura: en este ADR y en los diagramas se usa **QAS-xx**. Los pasos de la Iteración 3 deben alinearse a la misma notación (hoy usan `QA-xx`).
+
+## 2. Opciones consideradas
+
+### Opción A: Nodos stateless redundantes, capa de borde con CDN, replicación síncrona con Patroni y hash sharding por `usuario_id` — SELECCIONADA
+
+- **Capa de borde (Edge / CDN):** distribución y caché de activos estáticos mediante CDN Cloudflare, con terminación TLS cercana al usuario, para optimizar el acceso móvil.
+- **Nodos backend sin estado:** un conjunto de instancias del Monolito Modular detrás de un balanceador de carga (ALB), con al menos dos nodos activos y escalado horizontal ante picos. El estado de sesión se centraliza en un clúster Redis.
+- **Redundancia y failover automático de base de datos:** cada shard de PostgreSQL cuenta con un primario y un standby con replicación síncrona (referida en la documentación como semi-síncrona), gestionados por Patroni para conmutar automáticamente en ≤ 30 s con RPO = 0. El nodo standby opera como *warm spare*.
+- **Particionado (hash sharding):** distribución horizontal de las tablas principales de PostgreSQL según el hash de `usuario_id`.
+
+### Opción B: Redundancia activa multimaestro sin CDN — RECHAZADA
+
+Clúster de base de datos con múltiples nodos de escritura activos simultáneamente y sin capa de distribución en el borde.
+
+- **Riesgo de corrupción e inconsistencia:** la alta complejidad de resolver colisiones en transacciones concurrentes sobre un mismo itinerario compromete la integridad de los datos transaccionales.
+- Incumple **QAS-03**: sin CDN, los activos estáticos se sirven directamente desde el origen.
+- Ventaja descartada: aprovecha el 100 % de la capacidad de cómputo de todos los nodos.
+
+### Opción C: Escalado vertical (scale-up) de servidor único sin replicación — RECHAZADA
+
+Incremento de CPU y memoria en un único servidor de aplicación y base de datos, sin nodos de respaldo ni particionado.
+
+- Incumple **QAS-05** y **QAS-06**: cualquier falla de hardware provoca caídas prolongadas y pérdida irrecuperable de datos.
+- Incumple **QAS-08** y **CON-01**: un único servidor tiene un techo de crecimiento para picos de 10× y 15 millones de cuentas.
+- Ventaja descartada: simplicidad total de administración.
+
+## 3. Decisión tomada
+
+Se selecciona la **Opción A**.
+
+**Justificación:**
+
+- **RPO = 0 y uptime (QAS-05, QAS-06):** la replicación síncrona de PostgreSQL, orquestada por Patroni, permite que ante la caída del primario el standby sea promocionado en ≤ 30 s sin haber perdido una sola reserva confirmada. La redundancia en todas las capas evita puntos únicos de falla y sostiene el 99.9 % anual.
+- **Escala y picos (CON-01, QAS-08):** el hash sharding por `usuario_id` distribuye de forma uniforme escrituras e índices entre los shards para 15 millones de cuentas. Los nodos de cómputo sin estado se suman o retiran tras el ALB para absorber picos de 10×.
+- **Latencia móvil (QAS-03):** la CDN de Cloudflare atiende los activos estáticos desde el borde y logra un FCP ≤ 1.4 s en dispositivos móviles.
+
+### Reglas que forman parte de la decisión
+
+1. **Patroni sin punto único de falla.** Patroni se ejecuta como agente en cada nodo PostgreSQL y coordina la elección de primario mediante un almacén de consenso distribuido (DCS, por ejemplo etcd) con varios miembros. No existe un monitor único.
+2. **Un par primario/standby por shard.** El RPO = 0 y el failover aplican a cada shard por separado.
+3. **Enrutamiento por clave de shard.** La capa de acceso a datos dirige cada consulta al shard que corresponde al hash de `usuario_id`.
+4. **Sesiones replicadas.** El clúster Redis se despliega con replicación, para que la caída de un nodo no invalide las sesiones.
+5. **Analítica consolidada.** Las consultas que cruzan shards se resuelven en `DB_OLAP` (réplica de lectura de la Iteración 2), que debe consolidar los datos de todos los shards.
+
+## 4. Consecuencias
+
+### Positivas (+)
+
+- **Resiliencia de datos:** las reservas confirmadas quedan protegidas ante fallas de hardware en los servidores transaccionales.
+- **Escalabilidad elástica de cómputo:** al no guardar estado en los servidores de aplicación, se agregan o quitan nodos tras el balanceador sin interrumpir el servicio.
+- **Reducción de carga al origen:** la CDN absorbe la mayor parte de las peticiones estáticas de aplicaciones móviles y navegadores.
+- **Escalabilidad de escritura:** el sharding reparte la carga de escrituras entre varios primarios.
+
+### Negativas (−) y mitigaciones
+
+| Consecuencia | Mitigación |
+| :-- | :-- |
+| **Consultas cross-shard costosas:** reportes o búsquedas globales sin `usuario_id` obligarían a escanear varios shards. | Se redirigen a `DB_OLAP` (CQRS, Iteración 2), que consolida los shards. |
+| **Recursos inactivos en standby:** el nodo secundario consume recursos a la espera de un failover. | Se usa para lecturas de solo lectura que no requieran consistencia estricta en tiempo real. |
+| **Mayor latencia de escritura:** con replicación síncrona, cada commit espera la confirmación del standby, y si el standby no responde las escrituras pueden bloquearse. | Monitoreo y alertas sobre el estado de la réplica. Debe definirse la política ante la pérdida del standby: bloquear escrituras para mantener RPO = 0, o degradar temporalmente a replicación asíncrona. |
+| **Complejidad operativa del sharding:** el cambio del número de shards exige redistribuir datos. | Dimensionar la cantidad inicial de shards con margen para el crecimiento hasta 15 millones de cuentas. |
+| **Costo de infraestructura:** standbys, DCS, clúster Redis y CDN. | Escalado elástico del cómputo para pagar capacidad solo durante los picos. |
+
+## 5. Elementos afectados
+
+| Elemento | Responsabilidad en esta decisión |
+| :-- | :-- |
+| CDN Cloudflare | Caché de activos estáticos y terminación TLS cercana al usuario (HTTPS, 443). |
+| Balanceador de carga (ALB) | Distribuye el tráfico entre los nodos backend activos (HTTP/2, 8080). |
+| Nodos backend | Instancias stateless del Monolito Modular, escalables horizontalmente. |
+| Clúster Redis | Sesiones de usuario centralizadas (RESP, 6379). |
+| PostgreSQL (shards primarios) | Escrituras particionadas por hash de `usuario_id` (5432). |
+| PostgreSQL (standbys) | Réplica síncrona por shard, lecturas tolerantes a rezago y promoción por Patroni. |
+| Patroni + DCS | Detección de fallas y promoción automática (API de salud, 8008). |
+| `DB_OLAP` | Consultas analíticas y cross-shard sobre datos consolidados. |
+
+### Relación con ADR-02
+
+Al particionar `DB_OLTP` por `usuario_id`, la tabla de eventos pendientes de ingesta de correos debe definirse como global o asociarse al usuario antes de persistirse, y la replicación hacia `DB_OLAP` debe cubrir todos los shards.

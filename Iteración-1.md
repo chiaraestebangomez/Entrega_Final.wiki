@@ -1,97 +1,95 @@
-## Paso 1: Revisión de Insumos de Entrada
+## Paso 1: Revisar Insumos de Entrada
 
-En este paso de preparación se consolida y revisa el inventario de insumos (*Design Backlog*) inicial, categorizando los requerimientos funcionales primarios y los escenarios de atributos de calidad.
-
-### 1. Propósito del Diseño
-> **Objetivo Greenfield:** Diseño inicial de la arquitectura de referencia para un sistema desde cero correspondiente a la plataforma **Trotamundos**, con foco en acotar el alcance y asegurar la viabilidad técnica del prototipo dentro del cronograma.
-
-### 2. Requerimientos Funcionales Primarios
-* **US-01 a US-03:** Registro, inicio de sesión y aislamiento seguro de cuentas de viajeros.
-* **US-04 a US-06:** Ingesta e importación automática de reservas desde correo electrónico mediante procesamiento asincrónico.
-* **US-11 / US-12:** Sincronización e integración con APIs externas de proveedores (aerolíneas, hoteles, agencias).
-* **US-16 / US-17:** Gestión y visualización del itinerario consolidado de viajes.
-* **US-30 / US-31:** Módulo de reportes y analítica de reservas para agencias de viajes.
-
-### 3. Escenarios de Atributos de Calidad Primarios (QAS)
-* **QAS-01 (A, A) — Frescura e Ingesta:** Las reservas recibidas por correo deben reflejarse en el itinerario del usuario en un tiempo $\le 5$ minutos.
-* **QAS-03 (A, A) — Aislamiento Analítico:** Las consultas analíticas masivas de agencias se ejecutan sin degradar el tiempo de respuesta del entorno transaccional ($< 500\text{ ms}$).
-* **QAS-04 (A, A) — Resiliencia a Terceros:** Ante fallas o latencia en las APIs de proveedores externos, el sistema continúa operando de forma degradada sin bloquear el núcleo.
-* **QAS-05 (A, A) — Alta Disponibilidad:** Acuerdo de nivel de servicio (SLA) global con inactividad no planificada $\le 5$ minutos por mes ($\sim 99.988\%$ de disponibilidad).
-* **QAS-08 (A, A) — Seguridad y Delegación:** Lectura de correos de confirmación mediante OAuth 2.0 / OpenID Connect sin almacenar contraseñas ni el contenido íntegro del correo.
-
----
-
-## Paso 2: Establecer el Objetivo de la Iteración Seleccionando Impulsores (Drivers)
-
-### Objetivo de la Iteración
-Establecer la **Estructura Arquitectónica General** (Estilo Arquitectónico y Arquitectura de Referencia) para Trotamundos, seleccionando una alternativa que satisfaga los requerimientos clave garantizando la máxima productividad de desarrollo, simplicidad de implementación y facilidad de gestión.
-
-### Impulsores Seleccionados (Drivers)
-* **Atributos de Calidad Críticos:** QAS-01 (Frescura e ingesta $\le 5\text{ min}$), QAS-03 (Aislamiento analítico vs. transaccional), QAS-04 (Resiliencia a terceros) y QAS-05 (Alta disponibilidad).
-* **Requerimientos Funcionales Primarios:** Ingesta automática de correos (US-04 a US-06), integraciones con proveedores (US-11/US-12), gestión de itinerarios (US-16/US-17) y analítica para agencias (US-30/US-31).
+- **Propósito del Diseño:** Diseño inicial de la arquitectura de referencia para un sistema desde cero (Greenfield), correspondiente a la plataforma Trotamundos, enfocado en seleccionar la estructura de nivel superior del sistema y acotar el alcance inicial para asegurar la viabilidad del prototipo.
+- **Design Backlog:**
+  - **User Stories:**
+    - **US-01..03:** Registro, inicio de sesión y aislamiento seguro de cuentas de viajeros.
+    - **US-04..06:** Ingesta e importación de reservas desde correos electrónicos.
+    - **US-11/12:** Sincronización e integración con APIs externas de proveedores (aerolíneas, hoteles, transporte).
+    - **US-16/17:** Gestión y visualización del itinerario unificado del viajero.
+    - **US-30/31:** Módulo de reportes y analítica de reservas para agencias de viajes.
+  - **Escenarios de Atributos de Calidad Primarios:**
+    - **QA-01 (Performance):** Frescura de reservas reflejadas en itinerario en 5min.
+    - **QA-02 (Performance):** Consulta de panel de itinerario en navegador web en $<800\text{ms}$.
+    - **QA-03 (Performance):** Carga inicial móvil (First Contentful Paint) en $1.4\text{s}$.
+    - **QA-04 (Performance):** Consultas analíticas masivas con degradación del motor transaccional $\le 5\%$.
+    - **QA-05 (Disponibildad):** SLA de servicio continuo con disponibilidad del $99.9\%$.
+    - **QA-06 (Disponibildad):** Conmutación por falla (Failover) en $30\text{s}$ con 0 reservas perdidas.
+    - **QA-07 (Disponibildad):** Tolerancia a caídas de APIs externas sin interrupción del núcleo.
+    - **QA-15 (Seguridad):** Validación de credenciales y tokens JWT en $50\text{ms}$.
+    - **QA-20 (Modificabilidad):** Incorporación de un nuevo medio de transporte en 10 días-persona.
+    - **QA-23 (Desplegabilidad):** Liberación en producción en $15\text{min}$ con 0 tiempo de inactividad.
+  - **Restricciones Técnicas:**
+    - **CON-01:** Manejo de cuotas (Rate Limiting) y API Key para 15 millones de cuentas.
+    - **CON-02:** Acceso multiplataforma obligatorio desde navegador Web y App Móvil.
+    - **CON-03:** Restricción presupuestaria de startup (favorecer baja complejidad operativa y desarrollo rápido).
+    - **CON-06:** Enfoque Spec-Driven utilizando contratos OpenAPI v3 y AsyncAPI v2.
 
 ---
 
-## Paso 3: Elegir Uno o Más Elementos del Sistema para Refinar
+##  Paso 2: Establecer el Objetivo de la Iteración Seleccionando Impulsores
 
-Al tratarse de la primera iteración en un sistema construido desde cero (*greenfield*), el elemento seleccionado para descomponer y refinar es el **Sistema Trotamundos en su totalidad** (representado por su diagrama de contexto).
+- **Objetivo de la Iteración 1:** Definir la estructura arquitectónica de nivel superior del sistema para la plataforma Trotamundos, seleccionando una alternativa que organice el sistema en subdominios cohesivos, maximice la velocidad de desarrollo del prototipo y minimice la complejidad operativa inicial.
+- **Drivers Seleccionados:**
+  - **Restricciones Primarias:** CON-03 y CON-02.
+  - **Requerimientos Funcionales Primarios:** US-01..03, US-04..06, US-11/12, US-16/17, US-30/31.
+  - **Atributos de Calidad Guía:** QA-01, QA-02, QA-04, QA-05.
 
 ---
 
-## Paso 4: Elegir Uno o Más Conceptos de Diseño que Satisfagan los Impulsores
+## Paso 3: Elegir el Elemento del Sistema a Refinar
 
-Para definir la estructura general del sistema, se evalúan tres estilos arquitectónicos analizando sus pros y contras frente a los impulsores seleccionados:
+- **Elemento Seleccionado:** El contexto completo de la plataforma "Trotamundos".
+
+---
+
+## Paso 4: Elegir Conceptos de Diseño — Evaluación de Alternativas
+
+### Tabla 1.4.1: Evaluación de Estilos Arquitectónicos Base
 
 | Estilo Arquitectónico Evaluado | Descripción Estructural | Ventajas (Pros) respecto a los Impulsores | Desventajas (Contras) respecto a los Impulsores |
 | :--- | :--- | :--- | :--- |
-| **Opción A: Monolito Modular** *(SELECCIONADO)* | Sistema empaquetado y desplegado como un único ejecutable o contenedor, pero organizado internamente en capas estipuladas y módulos fuertemente encapsulados por subdominio. | **✓ Máxima velocidad de desarrollo y despliegue inicial:** minimiza la complejidad técnica y evita la sobrecarga de infraestructura distribuida.<br>**✓ Mantenibilidad y modularidad:** aislamiento claro de código entre Cuentas, Ingesta e Itinerarios.<br>**✓ Base de código unificada:** facilidades para pruebas globales e integración continua.<br>**✓ Evolucionabilidad:** permite migrar módulos específicos a microservicios a futuro mediante el patrón Higuera Estranguladora (*Strangler Fig*) si la escala lo exige. | ❌ **Escalamiento global:** para escalar un componente se replica toda la unidad ejecutable.<br>❌ Requiere estricta disciplina en el código para no violar los límites entre módulos. |
-| **Opción B: Microservicios con Arquitectura Orientada a Eventos (EDA)** | Descomposición en múltiples servicios autónomos con bases de datos independientes, comunicados de forma asincrónica mediante un bus de eventos (ej. Kafka). | **✓ Escalabilidad elástica e independiente** por microservicio ante picos de carga.<br>**✓ Aislamiento total de fallas** entre servicios en tiempo de ejecución (QAS-04, QAS-05). | ❌ **Alta complejidad técnica y operativa:** requiere orquestadores, trazabilidad distribuida y gestión de consistencia eventual.<br>❌ En proyectos con baja complejidad inicial, reduce drásticamente la productividad del equipo. |
-| **Opción C: Arquitectura Orientada a Servicios (SOA Tradicional con ESB)** | Servicios corporativos desacoplados cuyas interacciones y transformaciones de datos son orquestadas centralmente por un Bus de Servicios Empresariales (ESB). | **✓ Simplifica la transformación y ruteo** de formatos heterogéneos de correos y proveedores externos.<br>**✓ Gobierno centralizado** de integraciones. | ❌ **El ESB representa un punto único de falla** y un cuello de botella que perjudica la disponibilidad (QAS-05).<br>❌ Alto acoplamiento en el bus de integración y elevada complejidad de mantenimiento. |
+| **Opción A: Monolito Modular (SELECCIONADO)** | Sistema empaquetado y desplegado como un único ejecutable o contenedor, pero organizado internamente en capas estipuladas y módulos fuertemente encapsulados por subdominio. | **✓** Máxima velocidad de desarrollo y despliegue inicial: minimiza la complejidad técnica y evita la sobrecarga de infraestructura distribuida.<br/>**✓** Mantenibilidad y modularidad: aislamiento claro de código entre Cuentas, Ingesta e Itinerarios.<br/>**✓** Base de código unificada: facilidades para pruebas globales e integración continua.<br/>**✓** Evolucionabilidad: permite migrar módulos específicos a microservicios en el futuro mediante el patrón Higuera Estranguladora (*Strangler Fig*) si la escala lo exige. | Escalamiento global: para escalar un componente se replica toda la unidad ejecutable. Requiere estricta disciplina en el código para no violar los límites entre módulos. |
+| **Opción B: Microservicios con Arquitectura Orientada a Eventos (EDA) (RECHAZADO)** | Descomposición en múltiples servicios autónomos con bases de datos independientes, comunicados de forma asincrónica mediante un bus de eventos (ej. Kafka). | **✓** Escalabilidad elástica e independiente por microservicio ante picos de carga.<br/>**✓** Aislamiento total de fallas entre servicios en tiempo de ejecución (QA-04, QA-05). | Alta complejidad técnica y operativa: requiere orquestadores, trazabilidad distribuida y gestión de consistencia eventual. En proyectos con baja complejidad inicial, reduce drásticamente la productividad del equipo. |
+| **Opción C: Arquitectura Orientada a Servicios (SOA Tradicional con ESB) (RECHAZADO)** | Servicios corporativos desacoplados cuyas interacciones y transformaciones de datos son orquestadas centralmente por un Bus de Servicios Empresariales (ESB). | **✓** Simplifica la transformación y ruteo de formatos heterogéneos de correos y proveedores externos.<br/>**✓** Gobierno centralizado de integraciones. | El ESB representa un punto único de falla y un cuello de botella que perjudica la disponibilidad (QA-05). Alto acoplamiento en el bus de integración y elevada complejidad de mantenimiento. |
 
-### Justificación de la Selección
+**Justificación de la Selección:**  
 Se prioriza y selecciona la **Opción A: Monolito Modular**. En las etapas iniciales de un sistema, la sobrecarga de infraestructura de los microservicios reduce la productividad del equipo sin ofrecer un retorno de inversión inmediato. El Monolito Modular permite acotar el alcance, desarrollar rápidamente el prototipo y cumplir con los escenarios de calidad aplicando las siguientes tácticas internas:
-
-* **Ingesta Asincrónica (QAS-01):** Procesamiento en segundo plano (*Background Workers* / Cola de Tareas en Memoria) dentro del mismo ejecutable.
-* **Aislamiento Analítico (QAS-03):** Segregación lógica de datos (CQRS a nivel de base de datos), ejecutando las consultas analíticas pesadas sobre una réplica de lectura o esquema separado.
-* **Resiliencia a Terceros (QAS-04):** Implementación del patrón Corta-circuitos (*Circuit Breaker*) y reintentos en memoria dentro del módulo de adaptadores externos.
+- **Ingesta Asincrónica (QA-01):** Procesamiento en segundo plano (*Background Workers* / Cola de Tareas en Memoria) dentro del mismo ejecutable.
+- **Aislamiento Analítico (QA-04):** Segregación lógica de datos (CQRS a nivel de base de datos), ejecutando las consultas analíticas pesadas sobre una réplica de lectura o esquema separado.
+- **Resiliencia a Terceros (QA-07):** Implementación del patrón Corta-circuitos (*Circuit Breaker*) y reintentos en memoria dentro del módulo de adaptadores externos.
 
 ---
 
-## Paso 5: Instanciar Elementos Arquitectónicos, Asignar Responsabilidades y Definir Interfaces
+## Paso 5: Instanciar Elementos, Asignar Responsabilidades y Definir Interfaces
 
-Se instancian los módulos y capas internas del Monolito Modular, asignando responsabilidades con alta cohesión y bajo acoplamiento:
-
-| Elemento Instanciado | Capa / Tipo de Elemento | Responsabilidades Asignadas | Tácticas e Interfaces |
+| Elemento Instanciado | Capa / Tipo de Elemento | Responsabilidades Asignadas | Interfaces & Conexión |
 | :--- | :--- | :--- | :--- |
-| **Clientes Web y Móviles** | Cliente Externo | Interfaces de usuario para navegadores Web y aplicaciones móviles nativas. | REST / HTTPS (OpenAPI v3) hacia el backend. |
-| **Controladores API / Capa de Controladores** | Capa de Presentación | Punto de entrada único de la aplicación. Autentica tokens JWT, aplica límite de tasa de solicitudes (*Rate Limiting*) y rutea solicitudes a los módulos de dominio. | **Tácticas:** Validación de Entradas, Restricción de Acceso.<br>Expone API REST / JSON. |
-| **Módulo de Autenticación y Cuentas** | Módulo de Dominio | Registro de viajeros, autenticación, gestión de perfiles y aislamiento de datos de usuario (US-01/02/03). | Servicios de aplicación locales; invoca persistencia ACID. |
-| **Trabajador de Ingesta de Correos** | Procesador Asincrónico | Conexión OAuth 2.0 a casillas de correo (QAS-08), lectura y procesamiento de correos de confirmación en hilos secundarios. | **Tácticas:** Procesamiento Asincrónico, Cola de Tareas en Memoria (QAS-01). |
-| **Adaptadores de Integración con Proveedores** | Módulo de Adaptadores | Adaptación de contratos y consumo de APIs de proveedores externos (aerolíneas, hoteles). | **Tácticas:** Corta-circuitos (*Circuit Breaker*), Tiempos de Espera (*Timeouts*) y Reintentos (QAS-04). |
-| **Módulo Central de Itinerarios (OLTP)** | Módulo de Dominio | Consolidación del itinerario, validación de reglas de negocio y procesamiento de modificaciones manuales de viajes. | Transacciones relacionales sobre la base de datos principal. |
-| **Módulo de Analítica (OLAP)** | Módulo de Dominio | Generación de reportes de comportamiento de viaje e informes para agencias (US-30/31). | **Tácticas:** Aislamiento de Carga de Trabajo (ejecuta consultas sobre réplica de lectura) (QAS-03). |
-| **Base de Datos Relacional (OLTP/OLAP)** | Infraestructura de Datos | Almacenamiento relacional persistente organizado en esquemas separados para procesamiento transaccional (OLTP) y analítica (OLAP). | Conexión JDBC / ORM con aislamiento de transacciones. |
+| **Clientes Web y Móviles** | Cliente Externo | Interfaz de usuario para navegadores Web y aplicaciones móviles nativas. | REST / HTTPS hacia los controladores. |
+| **Controladores API** | Capa de Entrada | Enrutamiento de peticiones, validación de API Key y control de cuotas. | HTTP REST (OpenAPI v3) hacia clientes externos. |
+| **Módulo de Autenticación** | Módulo Lógico | Registro de usuarios, gestión de credenciales y emisión/validación de tokens JWT. | Interfaz interna Java/Go. |
+| **Módulo de Itinerarios** | Módulo Lógico | Gestión transaccional del ciclo de vida de itinerarios y reservas del viajero. | Interfaz interna Java/Go. |
+| **Trabajador de Ingesta** | Módulo Lógico | Recepción y procesamiento asincrónico de correos de confirmación. | Escucha asíncrona de webhooks e hilos secundarios. |
+| **Adaptadores Proveedores** | Módulo Lógico | Abstracción de llamadas hacia APIs externas de transporte y hoteles. | Interfaz estándar. |
+| **Módulo de Analítica** | Módulo Lógico | Generación de reportes y métricas consolidando datos de reservas. | Interfaz interna Java/Go. |
+| **Bases de Datos** | Almacenamiento | Persistencia transaccional con esquemas aislados y réplica para análisis. | Conexión JDBC / PostgreSQL Driver. |
 
 ---
 
-## Paso 6: Bosquejar Vistas y Registrar Decisiones de Diseño
+## Paso 6: Bosquejar Vistas y Registrar Decisiones
 
-### 1. Diagrama de Componentes y Conectores (C&C) — Monolito Modular
-<img width="2612" height="1106" alt="mermaid-drawing (5)" src="https://github.com/user-attachments/assets/85cc8922-9e97-4490-8e6e-f1f5e955ef9a" />
+### 1. Diagrama de Contexto — Vista de Caja Negra (Iteración 1)
 
 
-### 2. Registro de Decisión Arquitectónica
-*(Consulte el documento independiente `adr_01_monolito_modular.md` para ver el detalle completo en formato MADR).*
+### 2. Diagrama de Componentes y Conectores (C&C) — Distribución Interna del Monolito Modular (Iteración 1)
 
 ---
 
-## Paso 7: Analizar el Diseño Actual y Revisar el Objetivo de la Iteración
-
-Se evalúa la cobertura de los impulsores (*drivers*) al finalizar la iteración y se actualiza el estado del Tablero Kanban de Diseño:
-
-| ID de Impulsor | Descripción | Estado de Cobertura | Justificación del Análisis |
-| :---: | :--- | :---: | :--- |
-| **QAS-01** | Ingesta asincrónica $\le 5\text{ min}$ | **Completamente Abordado** | Se resuelve mediante trabajadores en segundo plano (*Background Workers*) en hilos secundarios dentro del monolito. |
-| **QAS-03** | Aislamiento analítico | **Parcialmente Abordado** | El módulo de analítica consulta un esquema o réplica separada; se detallará el modelo de datos en iteraciones posteriores. |
-| **QAS-04** | Resiliencia a proveedores | **Parcialmente Abordado** | Se aísla el módulo de adaptadores con tácticas de corta-circuitos (*Circuit Breaker*); resta detallar los parámetros de reintentos. |
-| **QAS-05** | Alta disponibilidad | **Parcialmente Abordado** | Se establece la estructura base del monolito; se abordará el despliegue redundante en iteraciones posteriores. |
+## Paso 7: Evaluar el Diseño y Analizar el Tablero Design Kanban
+|  Driver | Estado | Análisis de Cobertura en Iteración 1 |
+| :--- | :--- | :--- |
+| **CON-03 (Presupuesto/Baja Complejidad)** | Completo | Resuelto mediante la elección del Monolito Modular como estilo base. |
+| **CON-02 (Web y Móvil)** | Completo | Resuelto mediante la capa de Controllers que expone endpoints REST estandarizados. |
+| **US-01..03 (Cuentas)** | Parcial | Se asignó el módulo `AuthModule`; sus estructuras internas se refinarán. |
+| **US-04..06 / US-11..17 / US-30..31** | Parcial | Se identificaron los módulos responsables (`ItineraryModule`, `WorkerIngestion`, etc.). |
+| **QA-01 / QA-02 / QA-04 / QA-07** | Sin terminar | Pasan al backlog prioritario para ser abordados en las siguientes iteraciones. |

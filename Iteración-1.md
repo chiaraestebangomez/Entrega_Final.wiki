@@ -1,7 +1,3 @@
-# Iteración 1 del Método ADD (Attribute-Driven Design)
-
----
-
 ## Paso 1: Revisión de Insumos de Entrada
 
 En este paso de preparación se consolida y revisa el inventario de insumos (*Design Backlog*) inicial, categorizando los requerimientos funcionales primarios y los escenarios de atributos de calidad.

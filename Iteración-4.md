@@ -45,12 +45,12 @@
 ## Paso 6: Bosquejar Vistas y Registrar Decisiones 
 
 ### 1. Diagrama de Componentes y Conectores (C&C View) — Autenticación en el Monolito
-
+https://drive.google.com/file/d/1dUw1Waic4Qb5m7TzPdOi27JPzV0fkWYO/view?usp=drive_link
 
 ---
 
 ### 2. Diagrama de Secuencia UML (Vista Dinámica): Ciclo de Sesión y Validación de Token
-
+https://drive.google.com/file/d/1fSmozdweYbx5JUthu0GKj0h-Eu6P9MCg/view?usp=drive_link
 
 ---
 

@@ -1,10 +1,10 @@
-# 🗺️ Trotamundos — Arquitectura del Sistema
+# Trotamundos — Arquitectura del Sistema
 
 Bienvenido a la documentación de arquitectura de **Trotamundos**, la plataforma de gestión de itinerarios de viajes y analítica para agencias. Este espacio centraliza el diseño arquitectónico del sistema basado en el método **ADD 3.0 (Attribute-Driven Design)**.
 
 ---
 
-## 🎯 Drivers e Impulsores de Arquitectura
+## Drivers
 
 Accedé a la documentación detallada de los factores que guían las decisiones de diseño del sistema:
 
@@ -15,7 +15,7 @@ Accedé a la documentación detallada de los factores que guían las decisiones 
 
 ---
 
-## 🛠️ Iteraciones de Diseño (Método ADD)
+## Iteraciones de Diseño (Método ADD)
 
 El diseño de la arquitectura se documenta de forma incremental siguiendo las iteraciones del Método ADD:
 
@@ -28,22 +28,22 @@ El diseño de la arquitectura se documenta de forma incremental siguiendo las it
 
 ---
 
-## 📑 Registros de Decisiones Arquitectónicas (ADRs)
+## Registros de Decisiones Arquitectónicas (ADRs)
 
 Historial de decisiones clave adoptadas según el formato **MADR**:
 
-* 📄 **[ADR-01: Selección del Estilo Monolítico Modular](https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-01-Monolito-Modular)**  
+*  **[ADR-01: Selección del Estilo Monolítico Modular](https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-01-Monolito-Modular)**  
   *Justificación de la elección de un monolito modular frente a microservicios y SOA para la fase inicial (greenfield).*
-* 📄 **[ADR-02: Ingesta Asincrónica, Adaptadores con Circuit Breaker y Réplica OLAP](https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-02-Decisiones-Modulos-Internos)**  
+*  **[ADR-02: Ingesta Asincrónica, Adaptadores con Circuit Breaker y Réplica OLAP](https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-02-Decisiones-Modulos-Internos)**  
   *Diseño detallado de la comunicación entre módulos internos, resiliencia ante terceros y segregación de bases de datos.*
 
 ---
 
-## 🎨 Diagramas de Arquitectura (C&C)
+## Diagramas de Arquitectura (C&C)
 
 > *Nota: Los diagramas Mermaid de componentes y conectores se mantienen centralizados en su propia sección para facilitar su mantenimiento.*
 
-* 📊 **[Diagrama C&C — Iteración 1](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Diagrama-CC-Iteracion-1)**: Vista macro del monolito y frontera del sistema.
-* 📊 **[Diagrama C&C — Iteración 2](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Diagrama-CC-Iteracion-2)**: Estructura interna de módulos, colas y réplica de base de datos.
+* **[Diagrama C&C — Iteración 1](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Diagrama-CC-Iteracion-1)**: Vista macro del monolito y frontera del sistema.
+* **[Diagrama C&C — Iteración 2](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Diagrama-CC-Iteracion-2)**: Estructura interna de módulos, colas y réplica de base de datos.
 
 ---

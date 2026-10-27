@@ -1,105 +1,66 @@
-## Paso 2: Establecer el Objetivo de la Iteración Seleccionando Impulsores (Drivers)
+## Paso 2: Establecer el Objetivo de la Iteración Seleccionando Impulsores
 
-### Objetivo de la Iteración
-> Diseñar las estructuras y módulos internos del backend de Trotamundos para soportar las funcionalidades primarias de gestión de itinerarios, ingesta de reservas e integración con proveedores, garantizando la ingesta asincrónica en $5\text{ min}$, el tiempo de respuesta web en $800\text{ ms}$, la resiliencia aislada ante fallas de APIs de terceros, la modificabilidad para nuevos transportes ($10\text{ días-persona}$) y la protección del motor transaccional frente a la carga analítica (degradación $\le 5\%$).
-
-### Impulsores Seleccionados (Drivers)
-
-#### Funcionalidades Primarias
-* **US-04 a US-06:** Ingesta e importación automática de reservas desde correos electrónicos.
-* **US-11 / US-12:** Sincronización e integración con proveedores externos (aerolíneas, hoteles, transporte).
-* **US-16 / US-17:** Consulta, creación y actualización del itinerario unificado del viajero.
-* **US-30 / US-31:** Consulta de métricas y reportes de viajes por parte de agencias.
-
-#### Atributos de Calidad Primarios
-* **QAS-01 (Performance / Ingesta):** Detección y actualización de reservas en itinerarios en $\le 5\text{ min}$.
-* **QAS-02 (Performance / Latencia Web):** Respuesta del panel de itinerarios del viajero en navegador web en $\le 800\text{ ms}$.
-* **QAS-04 (Performance / Aislamiento Analítico):** Consultas analíticas pesadas con degradación del motor transaccional (OLTP) $\le 5\%$.
-* **QAS-07 (Availability / Resiliencia a Terceros):** Aislamiento de caídas o errores de proveedores externos, mostrando últimos datos conocidos y retomas sin interrumpir el servicio.
-* **QAS-20 (Modifiability / Extensibilidad):** Soportar un nuevo medio de transporte vía interfaz estándar con $0$ cambios en el núcleo y esfuerzo $\le 10\text{ días-persona}$.
+- **Objetivo de la Iteración 2:** Diseñar la estructura e interacciones internas de los módulos del backend para dar soporte al procesamiento de reservas recibidas por correo, la comunicación con proveedores externos y la generación de reportes, satisfaciendo los atributos de latencia, frescura de datos y resiliencia ante fallas.
+- **Drivers Seleccionados:**
+  - **Requerimientos Funcionales Primarios:** US-04..06, US-11/12, US-16/17, US-30/31.
+  - **Escenarios de Atributos de Calidad Primarios:** QAS-01, QAS-02, QAS-04, QAS-07, QAS-20.
 
 ---
 
-## Paso 3: Elegir los Elementos del Sistema a Refinar
-
-A partir de la arquitectura base establecida en la Iteración 1 (Monolito Modular), se seleccionan los siguientes elementos internos del backend para su descomposición y refinamiento:
-
-1. **Módulo Central de Itinerarios (`ItineraryModuleOLTP` Core)**
-2. **Trabajador de Ingesta Asincrónica (`WorkerIngestion`)**
-3. **Módulo Administrador de Adaptadores (`AdaptersProviderManager`)**
-4. **Módulo de Analítica y Reportería (`AnalyticsModuleOLAP`)**
+## Paso 3: Elegir el Elemento del Sistema a Refinar
+- **Elementos Seleccionados:** Los módulos internos del Monolito: `ItineraryModule`, `WorkerIngestion`, `AdaptersProvider` y `AnalyticsModule`.
 
 ---
 
-## Paso 4: Elegir Conceptos de Diseño — Análisis de Pros, Contras y Trade-offs
+## Paso 4: Elegir Conceptos de Diseño — Evaluación de Alternativas
 
-### Tabla 4.1: Evaluación de Conceptos de Diseño, Tácticas y Patrones
+### Tabla 2.4.1: Evaluación de Conceptos de Diseño Internos
 
-| Ámbito / Impulsores | Conceptos / Patrón / Táctica Evaluada | Pros (Ventajas) | Contras (Desventajas) | Impulsores Impactados |
-| :--- | :--- | :--- | :--- | :--- |
-| **Ingesta & Latencia Web** | **Opción Elegida:** Procesamiento Asincrónico con Cola de Eventos (*Message Queue*) + Táctica *Manage Event Rate* | **✓ Performance Web (QAS-02):** Respuesta HTTP $< 800\text{ ms}$ al desacoplar la recepción del correo/webhook del hilo principal web.<br>**✓ Ingesta Concurrente (QAS-01):** Los Workers procesan mensajes en segundo plano dentro de la ventana de $5\text{ min}$. | ❌ Introduce consistencia eventual temporal ($5\text{ min}$) entre la recepción del mail y su visibilidad en la interfaz.<br>❌ Requiere administrar colas de mensajes y manejar fallas de procesamiento (*Dead Letter Queue*). | **QAS-01** (Ingesta)<br>**QAS-02** (Web) |
-| | *Opción Rechazada:* Procesamiento Sincrónico (*Request-Response* directo) | **✓** Simplicidad de implementación inicial sin middleware adicional.<br>**✓** Consistencia inmediata de datos en pantalla. | ❌ Inviable para QAS-02: bloquea el hilo HTTP por varios segundos esperando respuesta de servidores IMAP/APIs externas.<br>❌ Riesgo de caídas en cascada si un tercero responde lento o no está disponible. | **Violación grave** de QAS-02 y QAS-07 |
-| **Resiliencia & Extensibilidad** | **Opción Elegida:** Patrón Adaptador (*Adapter/Plugin*) + Tácticas *Circuit Breaker* y *Retry* con *Exponential Backoff* | **✓ Modificabilidad (QAS-20):** Sumar un nuevo transporte se limita a implementar la interfaz `ITransportAdapter` en $10\text{ d-p}$ sin alterar el core.<br>**✓ Disponibilidad (QAS-07):** El *Circuit Breaker* corta solicitudes salientes a APIs caídas, sirviendo datos en caché (*stale data*) sin degradar el servidor. | ❌ Exige definir y mantener contratos estrictos de interfaz (*Spec-driven contracts*).<br>❌ Sobrecarga de código al gestionar estados del cortocircuito (*Closed*, *Open*, *Half-Open*). | **QAS-20** (Modifiability)<br>**QAS-07** (Availability) |
-| | *Opción Rechazada:* Integración Rígida (Llamadas directas a APIs externas sin capa intermedia) | **✓** Rapidez de codificación inicial.<br>**✓** Sin capas intermedias de abstracción ni traducción. | ❌ Cualquier cambio en la API externa rompe el código del negocio.<br>❌ Agregar un medio de transporte requiere semanas de refactorización ($> 10\text{ d-p}$).<br>❌ Una caída del proveedor agota los hilos de red y tira el servidor. | **Violación** de QAS-20 y QAS-07 |
-| **Aislamiento Analítico** | **Opción Elegida:** Separación de Repositorios (CQRS / Read Replica) + Táctica *Maintain Multiple Copies of Data* | **✓ Protección Transaccional (QAS-04):** Redirige consultas SQL pesadas de agencias a la réplica `DB_OLAP`, garantizando una degradación del motor OLTP $\le 5\%$.<br>**✓** Permite diseñar esquemas desnormalizados optimizados para reportes. | ❌ Replicación asíncrona introduce un ligero desfase de actualización en milisegundos entre OLTP y OLAP.<br>❌ Incrementa los costos de infraestructura de almacenamiento. | **QAS-04** (Aislamiento) |
-| | *Opción Rechazada:* Consultas Analíticas sobre la BD Transaccional Principal (`DB_OLTP`) | **✓** Cero costo adicional de almacenamiento.<br>**✓** Consistencia inmediata sin desfase de replicación. | ❌ Los bloqueos de tablas y consumo de CPU/IO por reportes masivos degradan el rendimiento de los viajeros activos por encima del $5\%$. | **Violación** de QAS-04 |
-
----
-
-### Tabla 4.2: Matriz de Trade-offs y Decisiones Arquitectónicas Finales
-
-| Área de Decisión | Decisión Arquitectónica Adoptada | Atributos Beneficiados (+) | Atributos/Factores Sacrificados (-) | Estrategia de Mitigación del Trade-off |
-| :--- | :--- | :--- | :--- | :--- |
-| **1. Arquitectura de Ingesta de Reservas** | Procesamiento Asincrónico por Colas detrás del API Gateway | **+ Performance Web (QAS-02):** Latencia HTTP $< 800\text{ ms}$.<br>**+ Performance Ingesta (QAS-01):** Procesamiento garantizado en $5\text{ min}$. | **- Consistencia Inmediata:** La información de la reserva no aparece en pantalla de forma instantánea. | La interfaz web muestra un estado "Procesando reserva" y utiliza notificaciones asíncronas o polling optimizado para actualizar el itinerario cuando el worker finaliza. |
-| **2. Integración con Proveedores** | Patrón Adaptador + *Circuit Breaker* + *Retry* | **+ Modificabilidad (QAS-20):** Incorporación de nuevos transportes en $10\text{ d-p}$.<br>**+ Resiliencia (QAS-07):** Aislamiento total ante caídas de terceros. | **- Complejidad de Código:** Mayor número de clases, interfaces y gestión de estados de circuito (*Closed/Open*). | Utilizar librerías maduras de resiliencia (ej. Resilience4j) e interfaces fuertelmente tipadas en la capa de integración. |
-| **3. Procesamiento de Reportes** | Réplica de Lectura Dedicada (`DB_OLAP`) vía Replicación Asíncrona | **+ Aislamiento Transaccional (QAS-04):** Degradación OLTP $\le 5\%$.<br>**+ Performance Analítica:** Consultas de agregación optimizadas. | **- Costo & Desfase:** Duplicación de almacenamiento y latencia de replicación ($< 1\text{ s}$). | La replicación asíncrona nativa de PostgreSQL garantiza latencias de replicación $< 1\text{ segundo}$, imperceptibles para reportes analíticos de agencias. |
-
----
-
-## Paso 5: Instanciar Elementos Arquitectónicos, Asignar Responsabilidades y Definir Interfaces
-
-| Elemento Instanciado | Tipo / Capa | Responsabilidades Asignadas | Tácticas e Interfaces Expuestas |
+| Concepto / Táctica Evaluada | Descripción Estructural | Ventajas respecto a los Drivers | Desventajas respecto a los Drivers |
 | :--- | :--- | :--- | :--- |
-| **`Controllers`** *(de It. 1)* | Límite / Gateway | Enrutamiento de peticiones HTTP, validación de API Key y *Rate Limiting*. | REST / HTTPS (OpenAPI v3). |
-| **`ItineraryModule`** | Módulo Core (OLTP) | Gestión del ciclo de vida de itinerarios (crear, modificar, consultar) y persistencia transaccional. | Transacciones ACID. Interfaz interna Java/REST hacia controladores. |
-| **`WorkerIngestion`** | Worker Asíncrono | Escucha de Webhooks/IMAP de correos, parseo de reservas y encolado en segundo plano. | *Manage Event Rate*, suscripción asíncrona a Cola de Mensajes interna. |
-| **`AdaptersProviderManager`** | Capa de Integración | Aislamiento y traducción de protocolos de proveedores de transporte/hoteles. | Patrón *Adapter*, *Circuit Breaker*, *Retry with Exponential Backoff* (`ITransportAdapter`). |
-| **`AnalyticsModule`** | Módulo OLAP | Procesamiento y generación de reportes consolidados para agencias sobre réplica dedicada. | *Maintain Multiple Copies of Data*, interfaz JDBC de solo lectura sobre `DB_OLAP`. |
-| **`DB_OLTP` & `DB_OLAP`** | Almacenamiento | `DB_OLTP` (Base de datos principal transaccional) y `DB_OLAP` (Réplica de lectura desnormalizada). | Replicación asíncrona de BD, aislamiento de transacciones. |
+| **Opción A: Procesamiento Asincrónico por Colas en Memoria + Pattern Adapter + Read Replica (SELECCIONADO)** | Ingesta desacoplada por hilos secundarios de cola en memoria (`WorkerIngestion`), aislamiento de APIs externas mediante adaptadores fuertemente tipados con Circuit Breaker (`AdaptersProvider`), y segregación de consultas analíticas pesadas sobre una réplica de lectura `DB_OLAP`. | ✓ **Garantía de Latencia Web (QA-02):** Respuesta web en $< 800\text{ ms}$ al no bloquear el hilo HTTP.<br/>✓ **Ingesta en Tiempo (QA-01):** Procesamiento asincrónico dentro de los $5\text{ min}$.<br/>✓ **Extensibilidad (QA-20):** Incorporación de un nuevo transporte en $10\text{ d-p}$ mediante la interfaz `ITransportAdapter`.<br/>✓ **Resiliencia (QA-07):** El cortocircuito interrumpe llamadas salientes ante caídas externas.<br/>✓ **Aislamiento Analítico (QA-04):** Degradación del motor OLTP $\le 5\%$. | Consistencia eventual temporal en la interfaz durante la ventana de ingesta ($5\text{ min}$). Requiere mantenimiento de réplicas de datos. |
+| **Opción B: Procesamiento Sincrónico Directo sobre BD Única (RECHAZADO)** | Recepción HTTP que invoca directamente a la API de correo y proveedores en tiempo de petición, realizando consultas de reportes directamente sobre la base de datos OLTP. | - Implementación sencilla sin hilos secundarios ni infraestructura de replicación. | **Inviable para QA-02:** La petición HTTP se congela esperando la respuesta de terceros ($>800\text{ ms}$). Las consultas de analítica bloquean las tablas de los viajeros activos, violando **QA-04**. |
+| **Opción C: Ingesta Batch Nocturna con Modificación Directa de Código (RECHAZADO)** | Procesamiento en diferido una vez al día de todos los correos e integración de nuevos proveedores modificando directamente la lógica del módulo principal. | - Cero sobrecarga de red durante el día. | **Violación estricta de QA-01** (las reservas tardan horas en aparecer) y de **QA-20** (requiere refactorización completa del núcleo). |
+
+**Justificación de la Selección:**  
+Se prioriza y selecciona la **Opción A**. El desacoplamiento asincrónico es indispensable para responder al usuario web en menos de $800\text{ ms}$ (**QA-02**) mientras los workers procesan los comprobantes en segundo plano dentro de los $5\text{ minutos}$ exigidos (**QA-01**). La utilización del patrón Adaptador aísla al sistema de cambios en las APIs externas y permite sumar nuevos transportes en menos de $10\text{ días-persona}$ (**QA-20**), mientras que el Circuit Breaker evita que fallas de terceros afecten la disponibilidad del servicio (**QA-07**). Por último, la réplica analítica previene la degradación del motor transaccional (**QA-04**).
 
 ---
 
-## Paso 6: Bosquejar Vistas y Registrar Decisiones de Diseño
+## Paso 5: Instanciar Elementos, Asignar Responsabilidades y Definir Interfaces
 
-### 1. Diagrama de Componentes y Conectores (C&C) — Iteración 2
-*(El diagrama conceptual de componentes y conectores se gestiona en un artefacto externo independiente).*
-
-
-
-### 2. Registro de Decisión Arquitectónica
-*(Consulte el documento independiente `adr_02_decisiones_modulos_internos.md` para ver el detalle completo en formato MADR).*
-
----
-
-## Paso 7: Analizar el Diseño Actual y Revisar el Tablero Design Kanban
-
-### Cobertura Acumulada de Impulsores
-
-| ID Impulsor | Descripción / Categoría | Estado de Cobertura | Justificación del Análisis |
-| :---: | :--- | :---: | :--- |
-| **US-01..03** | Requerimiento Funcional | **Completely Addressed** | Resuelto en Iteración 1 (Autenticación y Cuentas). |
-| **US-04..06** | Requerimiento Funcional | **Completely Addressed** | Resuelto mediante `WorkerIngestion` asincrónico. |
-| **US-11/12** | Requerimiento Funcional | **Completely Addressed** | Resuelto vía `AdaptersProviderManager`. |
-| **US-16/17** | Requerimiento Funcional | **Completely Addressed** | Resuelto mediante el módulo core `ItineraryModule`. |
-| **CON-01** | Restricción | **Completely Addressed** | Resuelto en Iteración 1 (API Key & *Rate Limiting*). |
-| **QAS-01** | Performance (Ingesta) | **Completely Addressed** | Ingesta asincrónica procesada en cola en $\le 5\text{ min}$. |
-| **QAS-02** | Performance (Web) | **Completely Addressed** | Lecturas locales optimizadas que responden en $< 800\text{ ms}$. |
-| **QAS-04** | Performance (Analítica) | **Completely Addressed** | Réplica de lectura `DB_OLAP` aislada (degradación $\le 5\%$). |
-| **QAS-07** | Availability (Terceros) | **Completely Addressed** | *Circuit Breaker* y *Retry* que aíslan fallas externas. |
-| **QAS-20** | Modifiability (Transportes) | **Completely Addressed** | Patrón *Adapter* con contrato `ITransportAdapter` ($10\text{ d-p}$). |
-| **QAS-03 / QAS-05** | Availability (Failover / Uptime) | **Partially Addressed** | Se definió la estructura base; la infraestructura redundante se abordará en la Iteración 3. |
-| **QAS-06** | Availability (Infraestructura) | **Partially Addressed** | Reservado para la configuración de conmutación en la Iteración 3. |
-| **QAS-23** | Deployability / CI-CD | **Not Yet Addressed** | Reservado para la automatización de despliegue en la Iteración 4. |
+| Elemento Instanciado | Capa / Tipo de Elemento | Responsabilidades Asignadas | Interfaces & Conexión |
+| :--- | :--- | :--- | :--- |
+| **Módulo de Itinerarios** | Módulo Core | Lógica de negocio de itinerarios, días, tramos y persistencia transaccional. | Interfaz Java/Go (`IItineraryService`) y operaciones ACID en `auth_schema` |
+| **Trabajador de Ingesta** | Worker Asíncrono | Escucha de Webhooks/IMAP, extracción de datos de correo e inserción en cola. | Suscripción asíncrona a cola de tareas en memoria. |
+| **Administrador de Adaptadores** | Capa de Integración  | Aislamiento y traducción de llamadas a APIs externas de transporte y hoteles. | Patrón Adapter e interfaz `ITransportAdapter` con Circuit Breaker. |
+| **Módulo de Analítica** | Módulo OLAP | Procesamiento de reportes masivos para agencias sobre datos consolidados. | Consulta JDBC de solo lectura sobre la réplica `DB_OLAP`. |
+| **BD Principal** | Almacenamiento Transaccional | Persistencia con esquemas lógicos independientes por módulo. | Driver PostgreSQL |
+| **Réplica Analítica** | Almacenamiento Analítico | Almacén de lectura desnormalizado para consultas de reportería. | Replicación asíncrona desde `DB_OLTP`. |
 
 ---
 
+## Paso 6: Bosquejar Vistas y Registrar Decisiones
+
+### 1. Diagrama de Componentes y Conectores (C&C View) — Estructura Interna del Backend
+
+---
+
+### 2. Diagrama de Secuencia UML (Vista Dinámica): Ingesta Asincrónica y Resiliencia con Circuit Breaker (Iteración 2)
+
+
+---
+
+## Paso 7: Evaluar el Diseño y Analizar el Tablero Design Kanban
+
+| Driver | Estado | Análisis de Cobertura en Iteración 2  |
+| :--- | :--- | :--- |
+| **US-04..06** | Completo | Resuelto mediante `WorkerIngestion` asincrónico. |
+| **US-11/12** | Completo | Resuelto vía `AdaptersProvider` e interfaz `ITransportAdapter`. |
+| **US-16/17** | Completo | Resuelto mediante `ItineraryModule`. |
+| **US-30/31** | Completo| Resuelto mediante `AnalyticsModule` sobre `DB_OLAP`. |
+| **QAS-01** | Completo | Ingesta procesada en cola en segundo plano. |
+| **QAS-02** | Completo | Lecturas locales en memoria sin bloqueos externos. |
+| **QAS-04** | Completo | Consultas redirigidas a la réplica `DB_OLAP`. |
+| **QAS-07** | Completo | Cortocircuito y respuesta desde caché (*stale data*). |
+| **QAS-20** | Completo | Contrato `ITransportAdapter` independiente del core. |

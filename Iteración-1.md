@@ -78,6 +78,36 @@ Se prioriza y selecciona la **Opción A: Monolito Modular**. En las etapas inici
 
 ## Paso 6: Bosquejar Vistas y Registrar Decisiones
 
+graph TD
+    classDef system fill:#fff3e0,stroke:#f57c00,stroke-width:3px;
+    classDef actor fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
+    classDef external fill:#eceff1,stroke:#455a64,stroke-width:2px;
+
+    subgraph Frontera["Frontera del Sistema / System Boundary"]
+        Trotamundos["<b>Plataforma Trotamundos</b><br />(Sistema Principal / System Black Box)"]:::system
+    end
+
+    subgraph UsuariosActores["Usuarios y Actores Humanos / Users &amp; Human Actors"]
+        Viajero["Viajero / Traveler<br />(Navegador Web &amp; App Móvil)"]:::actor
+        Agencia["Agencia de Viajes / Travel Agency<br />(Portal Corporativo / Analytics)"]:::actor
+    end
+
+    subgraph SistemasExternos["Sistemas Externos &amp; Proveedores / External Systems &amp; Providers"]
+        ServidorCorreo["Servidores de Correo / Mail Servers<br />(Gmail, Outlook via IMAP/OAuth2)"]:::external
+        APIsProveedores["APIs de Proveedores / Provider APIs<br />(Aerolíneas, Hoteles, Transporte)"]:::external
+        OAuthProviders["Proveedores de Identidad / Identity Providers<br />(Google, Apple OAuth2)"]:::external
+    end
+
+    Viajero --&gt;|HTTPS / REST<br />Gestión de Itinerarios| Trotamundos
+    Agencia --&gt;|HTTPS / REST<br />Reportes &amp; Métricas| Trotamundos
+
+    Trotamundos &lt;--&gt;|OAuth 2.0 / IMAP<br />Ingesta de Confirmaciones| ServidorCorreo
+    Trotamundos &lt;--&gt;|REST / HTTPS<br />Sincronización de Reservas| APIsProveedores
+    Trotamundos &lt;--&gt;|OAuth 2.0 / OpenID<br />Autenticación de Usuarios| OAuthProviders
+
+
+
+
 ### 1. Diagrama de Contexto — Vista de Caja Negra
 https://drive.google.com/file/d/1j0Ac9V3XyyWf9Cy3v0T232Izq3pOqPi_/view?usp=drive_link
 

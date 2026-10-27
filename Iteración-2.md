@@ -43,11 +43,12 @@ Se prioriza y selecciona la **Opción A**. El desacoplamiento asincrónico es in
 ## Paso 6: Bosquejar Vistas y Registrar Decisiones
 
 ### 1. Diagrama de Componentes y Conectores (C&C View) — Estructura Interna del Backend
+https://drive.google.com/file/d/1cH4nnG5JBRm1GAiUVVBUQht1NWhMF2Wf/view?usp=drive_link
 
 ---
 
 ### 2. Diagrama de Secuencia UML (Vista Dinámica): Ingesta Asincrónica y Resiliencia con Circuit Breaker (Iteración 2)
-
+https://drive.google.com/file/d/12zZe0b8F80rTTw142NF05It9YcckVdaZ/view?usp=drive_link
 
 ---
 

@@ -1,5 +1,3 @@
-# Historias de Usuario (User Stories)
-
 ## Acceso y cuenta
 
 ### US-01 · Registro

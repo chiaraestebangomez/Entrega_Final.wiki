@@ -9,16 +9,16 @@
     - **US-16/17:** Gestión y visualización del itinerario unificado del viajero.
     - **US-30/31:** Módulo de reportes y analítica de reservas para agencias de viajes.
   - **Escenarios de Atributos de Calidad Primarios:**
-    - **QA-01 (Performance):** Frescura de reservas reflejadas en itinerario en 5min.
-    - **QA-02 (Performance):** Consulta de panel de itinerario en navegador web en $<800\text{ms}$.
-    - **QA-03 (Performance):** Carga inicial móvil (First Contentful Paint) en $1.4\text{s}$.
-    - **QA-04 (Performance):** Consultas analíticas masivas con degradación del motor transaccional $\le 5\%$.
-    - **QA-05 (Disponibildad):** SLA de servicio continuo con disponibilidad del $99.9\%$.
-    - **QA-06 (Disponibildad):** Conmutación por falla (Failover) en $30\text{s}$ con 0 reservas perdidas.
+    - **QA-01 (Performance):** Frescura de reservas reflejadas en itinerario.
+    - **QA-02 (Performance):** Consulta de panel de itinerario en navegador web.
+    - **QA-03 (Performance):** Carga inicial móvil.
+    - **QA-04 (Performance):** Consultas analíticas masivas con degradación del motor transaccional.
+    - **QA-05 (Disponibildad):** SLA de servicio continuo.
+    - **QA-06 (Disponibildad):** Conmutación por falla (Failover).
     - **QA-07 (Disponibildad):** Tolerancia a caídas de APIs externas sin interrupción del núcleo.
-    - **QA-15 (Seguridad):** Validación de credenciales y tokens JWT en $50\text{ms}$.
-    - **QA-20 (Modificabilidad):** Incorporación de un nuevo medio de transporte en 10 días-persona.
-    - **QA-23 (Desplegabilidad):** Liberación en producción en $15\text{min}$ con 0 tiempo de inactividad.
+    - **QA-15 (Seguridad):** Validación de credenciales y tokens JWT.
+    - **QA-20 (Modificabilidad):** Incorporación de un nuevo medio de transporte.
+    - **QA-23 (Desplegabilidad):** Liberación en producción.
   - **Restricciones Técnicas:**
     - **CON-01:** Manejo de cuotas (Rate Limiting) y API Key para 15 millones de cuentas.
     - **CON-02:** Acceso multiplataforma obligatorio desde navegador Web y App Móvil.

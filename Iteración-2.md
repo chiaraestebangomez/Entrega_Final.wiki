@@ -83,11 +83,7 @@ A partir de la arquitectura base establecida en la Iteración 1 (Monolito Modula
 ### 1. Diagrama de Componentes y Conectores (C&C) — Iteración 2
 *(El diagrama conceptual de componentes y conectores se gestiona en un artefacto externo independiente).*
 
-#### Leyenda Explícita del Diagrama C&C
-* **Componentes Ejecutables / Módulos:** Bloques principales del sistema (`Controllers`, `ItineraryModule`, `WorkerIngestion`, etc.).
-* **Almacenes de Datos:** Instancias de persistencia (`DB_OLTP`, `DB_OLAP`).
-* **Invocaciones Síncronas Directas:** Comunicación directa vía HTTPS / REST o llamadas internas de métodos.
-* **Flujos Asincrónicos / Replicación:** Procesos en segundo plano vía colas, webhooks o replicación de base de datos.
+
 
 ### 2. Registro de Decisión Arquitectónica
 *(Consulte el documento independiente `adr_02_decisiones_modulos_internos.md` para ver el detalle completo en formato MADR).*
@@ -116,9 +112,3 @@ A partir de la arquitectura base establecida en la Iteración 1 (Monolito Modula
 
 ---
 
-## Hoja de Ruta para las Iteraciones Restantes (Plan de 4 Iteraciones)
-
-1. **Iteración 1 (Completada):** Estructura base del sistema (Monolito Modular, API Gateway, Autenticación y Cuentas).
-2. **Iteración 2 (Completada - Actual):** Estructuras internas para la funcionalidad primaria, ingesta asincrónica, adaptadores de integración y aislamiento analítico.
-3. **Iteración 3 (Siguiente):** *Reliability, Availability & Scalability* — Configuración de redundancia de infraestructura, conmutación automática (*failover* en $30\text{ s}$) y escalado del almacenamiento.
-4. **Iteración 4 (Final):** *Development & Operations (Deployability)* — Pipeline de CI/CD, contenerización y scripts de infraestructura como código.

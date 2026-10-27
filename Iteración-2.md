@@ -1,12 +1,3 @@
-# Iteración 2 del Método ADD (Attribute-Driven Design)
-
-## Diseño de los Módulos Internos, Ingesta Asincrónica, Adaptadores y Aislamiento Analítico
-
-> **Marco Metodológico:** ADD 3.0 (Attribute-Driven Design).  
-> **Nota de Proceso:** De acuerdo con la especificación del método ADD 3.0 para iteraciones subsecuentes a la Iteración 1, se omite el Paso 1 (*Review Inputs*), comenzando directamente en el Paso 2, ya que los insumos y el backlog inicial fueron consolidados previamente.
-
----
-
 ## Paso 2: Establecer el Objetivo de la Iteración Seleccionando Impulsores (Drivers)
 
 ### Objetivo de la Iteración

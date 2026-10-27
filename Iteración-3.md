@@ -44,10 +44,12 @@ Se prioriza y selecciona la **Opción A**. La redundancia pasiva guiada por Patr
 ## Paso 6: Bosquejar Vistas y Registrar Decisiones
 
 ### 1. Diagrama de Despliegue — Infraestructura y Alta Disponibilidad
+https://drive.google.com/file/d/1rXvhxNuKypnLvgKZ9cOY4Vq5nA7f4X4i/view?usp=drive_link
 
 ---
 
 ### 2. Diagrama de Secuencia UML (Vista Dinámica): Conmutación Automática por Falla (Failover & Replicación)
+https://drive.google.com/file/d/1svfYWOFd7MIRDs0pAiLtakeEhCzmWiP0/view?usp=drive_link
 
 ---
 

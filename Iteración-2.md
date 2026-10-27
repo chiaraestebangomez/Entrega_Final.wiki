@@ -113,6 +113,61 @@ graph TD
     linkStyle 7 stroke:#ba68c8,stroke-width:2px
     linkStyle 8,9 stroke:#ba68c8,stroke-width:2px,stroke-dasharray:5 4
 ```
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'fontFamily': 'Segoe UI, Roboto, sans-serif',
+  'fontSize': '15px',
+  'lineColor': '#8b949e',
+  'edgeLabelBackground': '#0d1117',
+  'clusterBkg': '#161b22',
+  'clusterBorder': '#30363d'
+}}}%%
+graph TB
+    classDef container fill:#0d1117,stroke:#ffb74d,stroke-width:2px,color:#ffcc80,rx:10,ry:10;
+    classDef module fill:#12301a,stroke:#66bb6a,stroke-width:2px,color:#e8f5e9,rx:10,ry:10;
+    classDef queue fill:#3d2a0a,stroke:#ffb74d,stroke-width:2px,color:#fff3e0,rx:10,ry:10;
+    classDef db fill:#2d1a3d,stroke:#ba68c8,stroke-width:2px,color:#f3e5f5;
+    classDef external fill:#1f2a30,stroke:#90a4ae,stroke-width:2px,color:#eceff1,rx:10,ry:10;
+    classDef desc fill:#0d1117,stroke:#30363d,stroke-width:1px,color:#c9d1d9,rx:6,ry:6;
+
+    subgraph Leyenda["📋 Leyenda Explícita del Diagrama C&C (Iteración 2)"]
+        direction TB
+
+        subgraph Componentes["🧱 Componentes"]
+            direction TB
+            C1["🏛️ <b>Monolito Modular</b><br/>Frontera del artefacto ejecutable único"]:::container
+            C2["🧩 <b>Módulos Internos</b><br/>Controladores, Itinerarios, Analítica,<br/>Ingesta y Adaptadores"]:::module
+            C3["📨 <b>Cola de Eventos en Memoria</b><br/>Desacopla la ingesta del procesamiento"]:::queue
+            C4[("🗄️ <b>Bases de Datos</b><br/>OLTP principal y réplica OLAP")]:::db
+            C5["🔌 <b>Sistemas y APIs Externas</b><br/>Servidores de correo y proveedores de terceros"]:::external
+            C6["📦 <b>Subsistemas y Capas</b><br/>Agrupaciones punteadas: Ingesta, Core y Almacenamiento"]:::desc
+            C1 ~~~ C2 ~~~ C3 ~~~ C4 ~~~ C5 ~~~ C6
+        end
+
+        subgraph Lineas["🔗 Conexiones (Líneas)"]
+            direction TB
+            A1["Módulo"]:::module -->|"Llamada interna"| B1["Módulo"]:::module
+            A2["Origen externo"]:::external -.->|"Webhook / IMAP (asíncrono)"| B2["Ingesta"]:::module
+            A3["Ingesta"]:::module -->|"Encolar / Consumo asíncrono"| B3["Cola"]:::queue
+            A4["Adaptador"]:::module <-->|"REST / Circuit Breaker"| B4["API externa"]:::external
+            A5["Módulo"]:::module -->|"Lectura / Escritura ACID"| B5[("OLTP")]:::db
+            A6["OLTP"]:::db -.->|"Replicación asíncrona"| B6[("OLAP")]:::db
+            A7["Analítica"]:::module -.->|"Lectura aislada"| B7[("OLAP")]:::db
+        end
+    end
+
+    style Leyenda fill:#0d1117,stroke:#58a6ff,stroke-width:1.5px,color:#58a6ff
+    style Componentes fill:#161b22,stroke:#ffb74d,stroke-width:1px,stroke-dasharray:6 4,color:#ffcc80
+    style Lineas fill:#161b22,stroke:#4fc3f7,stroke-width:1px,stroke-dasharray:6 4,color:#81d4fa
+
+    linkStyle 5 stroke:#66bb6a,stroke-width:2px
+    linkStyle 6 stroke:#ffb74d,stroke-width:2px,stroke-dasharray:5 4
+    linkStyle 7 stroke:#ffb74d,stroke-width:2px
+    linkStyle 8 stroke:#90a4ae,stroke-width:2px
+    linkStyle 9 stroke:#ba68c8,stroke-width:2px
+    linkStyle 10 stroke:#ba68c8,stroke-width:2px,stroke-dasharray:5 4
+    linkStyle 11 stroke:#ba68c8,stroke-width:2px,stroke-dasharray:5 4
+```
 
 ---
 

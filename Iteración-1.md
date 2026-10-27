@@ -176,7 +176,66 @@ graph LR
 ```
 
 ### 2. Diagrama de Componentes y Conectores (C&C) — Distribución Interna del Monolito Modular
-https://drive.google.com/file/d/11egR4r2UJeYcud1CwqsJaeouurIDXpix/view?usp=drive_link
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'fontFamily': 'Segoe UI, Roboto, sans-serif',
+  'fontSize': '15px',
+  'lineColor': '#8b949e',
+  'edgeLabelBackground': '#0d1117',
+  'clusterBkg': '#161b22',
+  'clusterBorder': '#30363d'
+}}}%%
+graph TD
+    classDef client fill:#0b2f47,stroke:#4fc3f7,stroke-width:2px,color:#e1f5fe,rx:10,ry:10;
+    classDef gateway fill:#3d2a0a,stroke:#ffb74d,stroke-width:3px,color:#fff3e0,rx:10,ry:10;
+    classDef module fill:#12301a,stroke:#66bb6a,stroke-width:2px,color:#e8f5e9,rx:10,ry:10;
+    classDef db fill:#2d1a3d,stroke:#ba68c8,stroke-width:2px,color:#f3e5f5;
+
+    subgraph Clientes["🌐 Clientes Externos / External Clients"]
+        ClientWeb["💻 <b>Cliente Navegador Web</b><br/>Web Client"]:::client
+        ClientMobile["📱 <b>Cliente Aplicación Móvil</b><br/>Mobile Client"]:::client
+    end
+
+    subgraph Monolito["🏛️ Monolito Modular Trotamundos / Trotamundos Modular Monolith"]
+        Controllers["🚪 <b>Controladores API</b><br/>API Controllers"]:::gateway
+
+        AuthModule["🔐 <b>Módulo de Autenticación</b><br/>AuthModule"]:::module
+        ItineraryModule["🗺️ <b>Módulo de Itinerarios</b><br/>ItineraryModule"]:::module
+        AnalyticsModule["📊 <b>Módulo de Analítica</b><br/>AnalyticsModule"]:::module
+
+        subgraph ProcesoAsincrono["⚙️ Procesamiento Asincrónico / Async Processing"]
+            WorkerIngestion["📥 <b>Trabajador de Ingesta</b><br/>WorkerIngestion"]:::module
+            AdaptersProvider["🔌 <b>Adaptadores Proveedores</b><br/>AdaptersProvider"]:::module
+        end
+
+        DB_OLTP[("🗄️ <b>Base de Datos Principal</b><br/>OLTP")]:::db
+        DB_OLAP[("📈 <b>Esquema / Réplica</b><br/>OLAP")]:::db
+    end
+
+    ClientWeb -->|"HTTPS / REST"| Controllers
+    ClientMobile -->|"HTTPS / REST"| Controllers
+
+    Controllers --> AuthModule
+    Controllers --> ItineraryModule
+    Controllers --> AnalyticsModule
+
+    WorkerIngestion -->|"Cola de Tareas en Memoria"| ItineraryModule
+    AdaptersProvider -->|"Llamada Interna"| ItineraryModule
+
+    AuthModule --> DB_OLTP
+    ItineraryModule --> DB_OLTP
+    AnalyticsModule -.->|"Lectura Aislada / Réplica"| DB_OLAP
+
+    style Clientes fill:#0d1b2a,stroke:#4fc3f7,stroke-width:1.5px,stroke-dasharray:6 4,color:#81d4fa
+    style Monolito fill:#0d1117,stroke:#ffb74d,stroke-width:1.5px,stroke-dasharray:6 4,color:#ffcc80
+    style ProcesoAsincrono fill:#0f1f14,stroke:#66bb6a,stroke-width:1.5px,stroke-dasharray:6 4,color:#a5d6a7
+
+    linkStyle 0,1 stroke:#4fc3f7,stroke-width:2px
+    linkStyle 2,3,4 stroke:#ffb74d,stroke-width:2px
+    linkStyle 5,6 stroke:#66bb6a,stroke-width:2px
+    linkStyle 7,8 stroke:#ba68c8,stroke-width:2px
+    linkStyle 9 stroke:#ba68c8,stroke-width:2px,stroke-dasharray:5 4
+```
 
 ---
 

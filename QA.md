@@ -1,7 +1,3 @@
-# Escenarios de Atributos de Calidad (QAS)
-
----
-
 ## 1. Rendimiento
 
 ### QAS-01 · Frescura de las actualizaciones

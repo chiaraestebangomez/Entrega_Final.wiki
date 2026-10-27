@@ -69,13 +69,12 @@ La estructura debe satisfacer los siguientes escenarios de calidad:
 
 | Escenario | Atributo | Medida de respuesta |
 | :-- | :-- | :-- |
-| **QAS-01** | Frescura e ingesta | Una reserva recibida por correo se refleja en el itinerario en un máximo de 5 minutos. |
-| **QAS-02** | Rendimiento web | La interfaz responde en menos de 800 ms mientras se procesan reservas en segundo plano. |
-| **QAS-04** | Aislamiento analítico | Los reportes masivos degradan el motor OLTP en un máximo del 5 %. |
-| **QAS-07** | Resiliencia a terceros | Ante la caída de una API externa, el sistema falla rápido (fast-fail) y responde desde caché, sin afectar la disponibilidad general. |
-| **QAS-20** | Extensibilidad | Incorporar un nuevo proveedor de transporte toma menos de 10 días-persona. |
+| **QA-01** | Frescura e ingesta | Una reserva recibida por correo se refleja en el itinerario en un máximo de 5 minutos. |
+| **QA-02** | Rendimiento web | La interfaz responde en menos de 800 ms mientras se procesan reservas en segundo plano. |
+| **QA-04** | Aislamiento analítico | Los reportes masivos degradan el motor OLTP en un máximo del 5 %. |
+| **QA-07** | Resiliencia a terceros | Ante la caída de una API externa, el sistema falla rápido (fast-fail) y responde desde caché, sin afectar la disponibilidad general. |
+| **QA-20** | Extensibilidad | Incorporar un nuevo proveedor de transporte toma menos de 10 días-persona. |
 
-> Nomenclatura: en este ADR y en todos los diagramas se usa **QAS-xx**. Los pasos de la Iteración 2 deben alinearse a esta misma notación.
 
 ## 2. Opciones consideradas
 
@@ -89,15 +88,15 @@ La estructura debe satisfacer los siguientes escenarios de calidad:
 
 Procesamiento sincrónico del correo en el mismo hilo HTTP de la petición, acoplamiento directo a los formatos de cada proveedor y reportes analíticos masivos sobre `DB_OLTP`.
 
-- Incumple **QAS-02**: la petición HTTP queda bloqueada esperando a terceros (más de 800 ms).
-- Incumple **QAS-04**: las consultas analíticas bloquean las tablas de los viajeros activos.
+- Incumple **QA-02**: la petición HTTP queda bloqueada esperando a terceros (más de 800 ms).
+- Incumple **QA-04**: las consultas analíticas bloquean las tablas de los viajeros activos.
 
 ### Opción C: Ingesta por procesos batch nocturnos con modificación directa de código — RECHAZADA
 
 Acumulación de correos y pasajes para procesarlos una vez al día (Cron Job / ETL), e integración de nuevos proveedores modificando directamente la lógica del módulo principal.
 
-- Incumple **QAS-01**: las reservas tardarían horas en aparecer.
-- Incumple **QAS-20**: cada nuevo proveedor exige refactorizar el núcleo.
+- Incumple **QA-01**: las reservas tardarían horas en aparecer.
+- Incumple **QA-20**: cada nuevo proveedor exige refactorizar el núcleo.
 
 ## 3. Decisión tomada
 
@@ -105,14 +104,14 @@ Se selecciona la **Opción A**.
 
 **Justificación:**
 
-- **Latencia web (QAS-02) y frescura (QAS-01):** al desacoplar la ingesta mediante colas asincrónicas, el servidor web no bloquea sus hilos esperando servicios externos. La interfaz responde en menos de 800 ms mientras la reserva se procesa en segundo plano dentro del límite de 5 minutos.
-- **Aislamiento de fallas (QAS-07) y extensibilidad (QAS-20):** el patrón Adapter aísla la lógica del dominio de los protocolos cambiantes de aerolíneas y hoteles, y permite sumar nuevos transportes en menos de 10 días-persona. Ante caídas externas, el Circuit Breaker evita el consumo de recursos en reintentos infinitos y responde desde caché.
-- **Protección del motor transaccional (QAS-04):** las lecturas analíticas sobre `DB_OLAP` evitan bloqueos de tablas en `DB_OLTP`.
+- **Latencia web (QA-02) y frescura (QA-01):** al desacoplar la ingesta mediante colas asincrónicas, el servidor web no bloquea sus hilos esperando servicios externos. La interfaz responde en menos de 800 ms mientras la reserva se procesa en segundo plano dentro del límite de 5 minutos.
+- **Aislamiento de fallas (QA-07) y extensibilidad (QA-20):** el patrón Adapter aísla la lógica del dominio de los protocolos cambiantes de aerolíneas y hoteles, y permite sumar nuevos transportes en menos de 10 días-persona. Ante caídas externas, el Circuit Breaker evita el consumo de recursos en reintentos infinitos y responde desde caché.
+- **Protección del motor transaccional (QA-04):** las lecturas analíticas sobre `DB_OLAP` evitan bloqueos de tablas en `DB_OLTP`.
 
 ### Reglas de ingesta que forman parte de la decisión
 
 1. **Persistir antes de confirmar.** `WorkerIngestion` guarda el comprobante crudo en una tabla de eventos pendientes (patrón outbox) en `DB_OLTP` antes de responder al origen. La cola en memoria solo distribuye el trabajo; la fuente de verdad del evento es la tabla.
-2. **Recuperación al arranque.** Al iniciar el proceso, el worker vuelve a encolar los eventos pendientes no procesados, de modo que una caída no pierde reservas (QAS-01).
+2. **Recuperación al arranque.** Al iniciar el proceso, el worker vuelve a encolar los eventos pendientes no procesados, de modo que una caída no pierde reservas (QA-01).
 3. **Procesamiento idempotente.** `ItineraryModule` descarta eventos ya aplicados, para tolerar reintentos y reencolados.
 4. **Canales de entrada.** Con **webhook**, la confirmación es un `HTTP 200 OK` devuelto tras persistir el comprobante. Con **IMAP**, no hay respuesta HTTP: el mensaje se marca como leído solo después de persistirlo.
 
@@ -159,12 +158,11 @@ Con la estructura lógica y los módulos internos definidos en las iteraciones p
 | Driver | Atributo | Medida de respuesta |
 | :-- | :-- | :-- |
 | **CON-01** (restricción) | Escala de cuentas | El sistema debe soportar 15 millones de cuentas de usuario, con datos particionados por hash de `usuario_id`. |
-| **QAS-08** | Picos de tráfico | Absorber picos de hasta 10× el tráfico normal sin saturar la infraestructura. |
-| **QAS-05** | Disponibilidad | 99.9 % anual, sin punto único de falla. |
-| **QAS-06** | Tolerancia a fallas | Failover automático de base de datos en ≤ 30 s con RPO = 0 (ninguna reserva confirmada se pierde). |
-| **QAS-03** | Rendimiento móvil | First Contentful Paint (FCP) ≤ 1.4 s en clientes móviles. |
+| **QA-08** | Picos de tráfico | Absorber picos de hasta 10× el tráfico normal sin saturar la infraestructura. |
+| **QA-05** | Disponibilidad | 99.9 % anual, sin punto único de falla. |
+| **QA-06** | Tolerancia a fallas | Failover automático de base de datos en ≤ 30 s con RPO = 0 (ninguna reserva confirmada se pierde). |
+| **QA-03** | Rendimiento móvil | First Contentful Paint (FCP) ≤ 1.4 s en clientes móviles. |
 
-> Nomenclatura: en este ADR y en los diagramas se usa **QAS-xx**. Los pasos de la Iteración 3 deben alinearse a la misma notación (hoy usan `QA-xx`).
 
 ## 2. Opciones consideradas
 
@@ -180,15 +178,15 @@ Con la estructura lógica y los módulos internos definidos en las iteraciones p
 Clúster de base de datos con múltiples nodos de escritura activos simultáneamente y sin capa de distribución en el borde.
 
 - **Riesgo de corrupción e inconsistencia:** la alta complejidad de resolver colisiones en transacciones concurrentes sobre un mismo itinerario compromete la integridad de los datos transaccionales.
-- Incumple **QAS-03**: sin CDN, los activos estáticos se sirven directamente desde el origen.
+- Incumple **QA-03**: sin CDN, los activos estáticos se sirven directamente desde el origen.
 - Ventaja descartada: aprovecha el 100 % de la capacidad de cómputo de todos los nodos.
 
 ### Opción C: Escalado vertical (scale-up) de servidor único sin replicación — RECHAZADA
 
 Incremento de CPU y memoria en un único servidor de aplicación y base de datos, sin nodos de respaldo ni particionado.
 
-- Incumple **QAS-05** y **QAS-06**: cualquier falla de hardware provoca caídas prolongadas y pérdida irrecuperable de datos.
-- Incumple **QAS-08** y **CON-01**: un único servidor tiene un techo de crecimiento para picos de 10× y 15 millones de cuentas.
+- Incumple **QA-05** y **QA-06**: cualquier falla de hardware provoca caídas prolongadas y pérdida irrecuperable de datos.
+- Incumple **QA-08** y **CON-01**: un único servidor tiene un techo de crecimiento para picos de 10× y 15 millones de cuentas.
 - Ventaja descartada: simplicidad total de administración.
 
 ## 3. Decisión tomada
@@ -197,9 +195,9 @@ Se selecciona la **Opción A**.
 
 **Justificación:**
 
-- **RPO = 0 y uptime (QAS-05, QAS-06):** la replicación síncrona de PostgreSQL, orquestada por Patroni, permite que ante la caída del primario el standby sea promocionado en ≤ 30 s sin haber perdido una sola reserva confirmada. La redundancia en todas las capas evita puntos únicos de falla y sostiene el 99.9 % anual.
-- **Escala y picos (CON-01, QAS-08):** el hash sharding por `usuario_id` distribuye de forma uniforme escrituras e índices entre los shards para 15 millones de cuentas. Los nodos de cómputo sin estado se suman o retiran tras el ALB para absorber picos de 10×.
-- **Latencia móvil (QAS-03):** la CDN de Cloudflare atiende los activos estáticos desde el borde y logra un FCP ≤ 1.4 s en dispositivos móviles.
+- **RPO = 0 y uptime (QA-05, QA-06):** la replicación síncrona de PostgreSQL, orquestada por Patroni, permite que ante la caída del primario el standby sea promocionado en ≤ 30 s sin haber perdido una sola reserva confirmada. La redundancia en todas las capas evita puntos únicos de falla y sostiene el 99.9 % anual.
+- **Escala y picos (CON-01, QA-08):** el hash sharding por `usuario_id` distribuye de forma uniforme escrituras e índices entre los shards para 15 millones de cuentas. Los nodos de cómputo sin estado se suman o retiran tras el ALB para absorber picos de 10×.
+- **Latencia móvil (QA-03):** la CDN de Cloudflare atiende los activos estáticos desde el borde y logra un FCP ≤ 1.4 s en dispositivos móviles.
 
 ### Reglas que forman parte de la decisión
 
@@ -241,6 +239,104 @@ Se selecciona la **Opción A**.
 | Patroni + DCS | Detección de fallas y promoción automática (API de salud, 8008). |
 | `DB_OLAP` | Consultas analíticas y cross-shard sobre datos consolidados. |
 
-### Relación con ADR-02
 
-Al particionar `DB_OLTP` por `usuario_id`, la tabla de eventos pendientes de ingesta de correos debe definirse como global o asociarse al usuario antes de persistirse, y la replicación hacia `DB_OLAP` debe cubrir todos los shards.
+# ADR-04: Autenticación Stateless con JWT de Vida Corta, Refresh Token en Redis y Contratos de API Spec-Driven
+
+**Estatus:** Aceptado (Accepted)   
+**Iteración:** 4
+
+## 1. Contexto de la decisión
+
+Con la estructura lógica (Iteraciones 1 y 2) y la infraestructura de alta disponibilidad (Iteración 3) ya definidas, la Iteración 4 diseña la autenticación del `AuthModule` y la capa de entrada del monolito para:
+
+- Soportar la gestión de cuentas de los viajeros: registro, inicio y cierre de sesión (US-01 a US-03).
+- Validar credenciales y tokens de forma rápida y stateless.
+- Garantizar que cada viajero acceda únicamente a su propia información.
+- Formalizar los contratos de la API antes de escribir el código (Spec-Driven).
+
+Los drivers de la decisión son:
+
+| Driver | Atributo | Medida de respuesta |
+| :--- | :--- | :--- |
+| **QA-15** | Autenticación y aislamiento | La validación del token en cada solicitud toma ≤ 50 ms, y cada viajero accede solo a su propia información. |
+| **CON-02** (restricción) | Web y móvil | Un mismo mecanismo y los mismos endpoints REST sirven a ambos clientes. |
+| **CON-03** (restricción) | Baja complejidad operativa | Solución simple, consistente con el monolito modular y sin servicios nuevos (reutiliza el Redis de la Iteración 3). |
+| **CON-06** (restricción) | Spec-Driven | Los contratos de API se escriben antes del código y se validan automáticamente en las pruebas. |
+| **QA-02, QA-08** (a preservar) | Rendimiento y picos | Respuesta web < 800 ms y absorción de picos de 10× con nodos stateless. La autenticación no debe degradarlos. |
+
+
+## 2. Opciones consideradas
+
+### Opción A: JWT de vida corta validado localmente + refresh token en Redis — SELECCIONADA
+
+- **Emisión:** `AuthModule` emite un JWT firmado (RS256) de 15 minutos con `sub = usuario_id`.
+- **Validación:** el `JwtAuthFilter` de los API Controllers valida firma, vigencia y claims con la clave pública en memoria.
+- **Renovación y cierre:** el refresh token es opaco, se guarda como hash en Redis con TTL, se rota en cada renovación y se borra en el logout.
+- **Aislamiento:** el `usuario_id` se obtiene solo del token validado y se agrega a toda consulta en la capa de repositorio.
+- **Contratos:** OpenAPI v3 (y AsyncAPI v2 para los eventos de ingesta de la Iteración 2) se escriben antes del código y se validan en las pruebas del repositorio.
+
+### Opción B: Sesión opaca consultada en Redis en cada solicitud — RECHAZADA
+
+El cliente envía un ID de sesión que el backend resuelve en Redis.
+
+- Agrega un viaje de red a Redis por solicitud y lo pone en la ruta crítica, afectando **QA-02** y la disponibilidad (**QA-05**, Iteración 3).
+- Ventaja descartada: permite revocar sesiones de forma inmediata.
+
+### Opción C: Proveedor de identidad externo para todo el ciclo de sesión — RECHAZADA
+
+Registro y login delegados a un servicio externo (por ejemplo, Auth0 o Cognito).
+
+- El costo por usuario con 15 millones de cuentas y la dependencia crítica de un tercero van contra **CON-03**.
+- Ventaja descartada: menos código propio de autenticación.
+
+## 3. Decisión tomada
+
+Se selecciona la **Opción A**.
+
+**Justificación:**
+
+- **Rendimiento (QA-15, QA-02):** la verificación del JWT ocurre en memoria, muy por debajo de 50 ms, sin consultas a base de datos ni a Redis por solicitud. Los 50 ms aplican a la validación del token en cada solicitud; el inicio de sesión incluye un hash de contraseña deliberadamente lento y no forma parte de esa medida.
+- **Nodos stateless (QA-08):** al no consultar estado por solicitud, los nodos se suman o retiran tras el balanceador sin coordinación. Redis queda reservado a refresh y logout, lo que resuelve la convivencia JWT/Redis de la Iteración 3.
+- **Web y móvil (CON-02):** el mismo token y los mismos endpoints sirven a ambos clientes.
+- **Aislamiento (US-03, QA-15):** el `usuario_id` sale únicamente del claim `sub`, lo que impide que un cliente pida datos de otro viajero. Es coherente con el sharding por `usuario_id` de la Iteración 3, porque el mismo identificador enruta la consulta al shard correcto.
+- **Simplicidad (CON-03):** reutiliza el monolito y el Redis existentes, sin servicios nuevos.
+- **Spec-Driven (CON-06):** los contratos versionados en el repositorio guían la implementación y se verifican de forma automática.
+
+### Reglas que forman parte de la decisión
+
+1. **Validación en memoria.** El `JwtAuthFilter` valida firma, vigencia y claims sin consultar BD ni Redis, inyecta el `usuario_id` en la solicitud y responde `401` ante un token inválido o vencido.
+2. **Rutas públicas.** `/auth/register`, `/auth/login` y `/auth/refresh` quedan exentas de la validación del access token, porque el cliente aún no lo tiene o ya venció.
+3. **Identidad solo desde el token.** El `usuario_id` nunca se toma de parámetros, rutas ni cuerpo de la solicitud, y toda consulta de itinerarios y reservas lo incluye.
+4. **Refresh token rotado.** Cada renovación reemplaza el hash en Redis. El logout borra el refresh token, por lo que ya no puede renovar la sesión.
+5. **Revocación acotada.** Un access token ya emitido no se revoca de forma inmediata y expira como máximo a los 15 minutos.
+6. **Contratos primero.** `openapi.yaml` de `/auth/*` y de los endpoints de itinerarios, y AsyncAPI de los eventos de ingesta, se versionan en el repositorio y se validan en las pruebas.
+
+## 4. Consecuencias
+
+### Positivas (+)
+
+- **Validación inmediata:** la verificación local mantiene la autenticación muy por debajo de los 50 ms.
+- **Redis fuera de la ruta crítica:** si Redis no está disponible, las sesiones activas siguen funcionando hasta que expira el access token; solo se ven afectados el inicio de sesión y la renovación.
+- **Un solo mecanismo para web y móvil,** sin duplicar lógica de autenticación.
+- **Aislamiento por construcción:** el `usuario_id` proviene del token y se aplica en la capa de repositorio.
+
+### Negativas (−) y mitigaciones
+
+| Consecuencia | Mitigación |
+| :--- | :--- |
+| **Revocación tardía:** un access token robado o de una sesión cerrada sigue siendo válido hasta 15 minutos. | Vida corta del token. El logout elimina el refresh token, de modo que la sesión no puede renovarse. |
+| **Gestión de la clave de firma RS256:** exige proteger la clave privada y distribuir la pública a los nodos. | La clave privada solo la usa `AuthModule`. Las claves se identifican con `kid` para rotarlas sin cortar sesiones. |
+| **Dependencia de Redis para login y renovación.** | Redis se despliega con replicación (ADR-03). |
+| **Robo de refresh token.** | Rotación en cada uso y TTL definido. |
+| **El login no conoce el shard:** al iniciar sesión se identifica al usuario por sus credenciales, no por `usuario_id`, y los datos están particionados por esa clave (ADR-03). | Mantener un directorio global (credencial → `usuario_id`) fuera del particionado, o definir `auth_schema` sin particionar. Debe decidirse. |
+
+## 5. Elementos afectados
+
+| Elemento | Responsabilidad en esta decisión |
+| :--- | :--- |
+| `AuthModule` | Registro, inicio y cierre de sesión, renovación de tokens y hash de contraseñas (`IAuthService`, endpoints `/auth/*`). |
+| `TokenService` | Emisión de JWT (RS256, 15 min) y generación y rotación de refresh tokens. |
+| `JwtAuthFilter` | Validación en memoria en los API Controllers, inyección del `usuario_id` y rechazo con 401. |
+| Redis (Iteración 3) | Hash de refresh tokens con TTL (RESP, 6379). |
+| Repositorios de datos | Toda consulta incluye el `usuario_id` del token. Los usuarios residen en `auth_schema`. |
+| Contratos de API | OpenAPI v3 y AsyncAPI v2 versionados y validados en las pruebas. |

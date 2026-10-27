@@ -45,100 +45,73 @@ Se prioriza y selecciona la **Opción A**. El desacoplamiento asincrónico es in
 ### 1. Diagrama de Componentes y Conectores (C&C View) — Estructura Interna del Backend
 
 ```mermaid
-%%{init: {
-  'theme': 'base',
-  'themeVariables': {
-    'background': '#0b1220',
-    'primaryColor': '#1e293b',
-    'primaryTextColor': '#e2e8f0',
-    'primaryBorderColor': '#475569',
-    'lineColor': '#94a3b8',
-    'textColor': '#e2e8f0',
-    'clusterBkg': '#111827',
-    'clusterBorder': '#334155',
-    'titleColor': '#f1f5f9',
-    'edgeLabelBackground': '#0b1220',
-    'fontFamily': 'Inter, Segoe UI, sans-serif'
-  },
-  'flowchart': { 'curve': 'basis', 'htmlLabels': true }
-}}%%
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'fontFamily': 'Segoe UI, Roboto, sans-serif',
+  'fontSize': '15px',
+  'lineColor': '#8b949e',
+  'edgeLabelBackground': '#0d1117',
+  'clusterBkg': '#161b22',
+  'clusterBorder': '#30363d'
+}}}%%
 graph TD
-    classDef module fill:#052e16,stroke:#4ade80,stroke-width:2px,color:#dcfce7;
-    classDef queue fill:#431407,stroke:#fb923c,stroke-width:2px,color:#ffedd5;
-    classDef db fill:#2e1065,stroke:#c084fc,stroke-width:2px,color:#f3e8ff;
-    classDef external fill:#082f49,stroke:#38bdf8,stroke-width:2px,color:#e0f2fe;
-    classDef legend fill:#422006,stroke:#facc15,stroke-width:2px,color:#fef9c3;
+    classDef module fill:#12301a,stroke:#66bb6a,stroke-width:2px,color:#e8f5e9,rx:10,ry:10;
+    classDef queue fill:#3d2a0a,stroke:#ffb74d,stroke-width:2px,color:#fff3e0,rx:10,ry:10;
+    classDef db fill:#2d1a3d,stroke:#ba68c8,stroke-width:2px,color:#f3e5f5;
+    classDef external fill:#1f2a30,stroke:#90a4ae,stroke-width:2px,color:#eceff1,rx:10,ry:10;
 
-    subgraph ExternalSystems["Sistemas y APIs Externas / External Systems #amp; APIs"]
-        MailServer["Servidores de Correo / Mail Servers<br/>(Gmail, Outlook via IMAP/Webhook)"]:::external
-        ExternalAPIs["APIs de Proveedores / Provider APIs<br/>(Aerolíneas, Hoteles, Transporte)"]:::external
+    subgraph ExternalSystems["🔌 Sistemas y APIs Externas / External Systems & APIs"]
+        MailServer["📧 <b>Servidores de Correo</b><br/>Mail Servers (Gmail, Outlook via IMAP/Webhook)"]:::external
+        ExternalAPIs["✈️ <b>APIs de Proveedores</b><br/>Provider APIs (Aerolíneas, Hoteles, Transporte)"]:::external
     end
 
-    subgraph Monolito["Monolito Modular Trotamundos / Trotamundos Modular Monolith (Iteración 2)"]
-        Controllers["Controladores REST / API Controllers"]:::module
+    subgraph Monolito["🏛️ Monolito Modular Trotamundos / Trotamundos Modular Monolith (Iteración 2)"]
+        Controllers["🚪 <b>Controladores REST</b><br/>API Controllers"]:::module
 
-        subgraph IngestionSubsystem["Subsistema de Ingesta Asincrónica"]
-            WorkerIngestion["Trabajador de Ingesta / WorkerIngestion"]:::module
-            EventQueue["Cola de Eventos en Memoria / Internal Message Queue"]:::queue
+        subgraph IngestionSubsystem["📥 Subsistema de Ingesta Asincrónica"]
+            WorkerIngestion["⚙️ <b>Trabajador de Ingesta</b><br/>WorkerIngestion"]:::module
+            EventQueue["📨 <b>Cola de Eventos en Memoria</b><br/>Internal Message Queue"]:::queue
         end
 
-        subgraph CoreSubsystem["Subsistema Core #amp; Integración"]
-            ItineraryModule["Módulo de Itinerarios / ItineraryModule"]:::module
-            AdaptersProvider["Administrador de Adaptadores / AdaptersProvider<br/>(Circuit Breaker #amp; Retry)"]:::module
+        subgraph CoreSubsystem["🧠 Subsistema Core & Integración"]
+            ItineraryModule["🗺️ <b>Módulo de Itinerarios</b><br/>ItineraryModule"]:::module
+            AdaptersProvider["🔌 <b>Administrador de Adaptadores</b><br/>AdaptersProvider (Circuit Breaker & Retry)"]:::module
         end
 
-        AnalyticsModule["Módulo de Analítica / AnalyticsModule"]:::module
+        AnalyticsModule["📊 <b>Módulo de Analítica</b><br/>AnalyticsModule"]:::module
     end
 
-    subgraph StorageLayer["Capa de Almacenamiento / Storage Layer"]
-        DB_OLTP[("Base de Datos Principal - OLTP<br/>itinerary_schema")]:::db
-        DB_OLAP[("Réplica de Lectura - OLAP<br/>analytics_schema")]:::db
-    end
-
-    subgraph Leyenda["📋 Leyenda Explícita del Diagrama de Componentes y Conectores (C#amp;C - Iteración 2)"]
-
-        subgraph Simbologia["🎨 Simbología"]
-            S1["<b>Colores</b><br/>🟦 Sistema externo<br/>🟩 Módulo / componente interno<br/>🟧 Cola de mensajes<br/>🟪 Base de datos"]:::legend
-            S2["<b>Formas</b><br/>▭ Rectángulo: componente de software<br/>⛁ Cilindro: almacenamiento persistente<br/>⬚ Contenedor punteado: subsistema o frontera del sistema"]:::legend
-            S3["<b>Conectores</b><br/>⟶ Línea continua: invocación interna directa<br/>⇢ Línea punteada: comunicación asíncrona, externa o de replicación<br/>⟷ Flecha doble: comunicación bidireccional (petición / respuesta)<br/>Etiqueta sobre la flecha: protocolo o tipo de interacción"]:::legend
-            S1 ~~~ S2 ~~~ S3
-        end
-
-        subgraph Descripcion["🧩 Descripción de componentes y subsistemas"]
-            L0["<b>Controladores REST</b> (Controllers)<br/>Punto de entrada de las peticiones del usuario web.<br/>Delegan en ItineraryModule y AnalyticsModule mediante llamadas internas."]:::legend
-            L1["<b>Subsistema de Ingesta</b> (WorkerIngestion + EventQueue)<br/>Procesa notificaciones de correos en segundo plano de forma desacoplada<br/>para no afectar la latencia del usuario web (QAS-01, QAS-02)."]:::legend
-            L2["<b>Subsistema Core</b> (ItineraryModule + AdaptersProvider)<br/>Aísla la lógica del negocio de los protocolos heterogéneos de proveedores<br/>mediante adaptadores (QAS-20) y protege las invocaciones<br/>con Circuit Breaker (QAS-07)."]:::legend
-            L3["<b>Réplica Analítica</b> (AnalyticsModule + DB_OLAP)<br/>Redirige las consultas analíticas masivas de agencias hacia una réplica<br/>de lectura para no degradar el motor OLTP (QAS-04)."]:::legend
-            L4["<b>Sistemas externos</b> (Mail Servers + Provider APIs)<br/>Fuentes de notificaciones de reservas (Webhook / IMAP) y proveedores<br/>de servicios de viaje consumidos vía REST."]:::legend
-            L0 ~~~ L1 ~~~ L2 ~~~ L3 ~~~ L4
-        end
-
-        Simbologia ~~~ Descripcion
+    subgraph StorageLayer["💾 Capa de Almacenamiento / Storage Layer"]
+        DB_OLTP[("🗄️ <b>Base de Datos Principal - OLTP</b><br/>itinerary_schema")]:::db
+        DB_OLAP[("📈 <b>Réplica de Lectura - OLAP</b><br/>analytics_schema")]:::db
     end
 
     Controllers -->|"Llamada Interna"| ItineraryModule
     Controllers -->|"Llamada Interna"| AnalyticsModule
+
     MailServer -.->|"Webhook / IMAP"| WorkerIngestion
     WorkerIngestion -->|"Encolar Eventos"| EventQueue
     EventQueue -->|"Consumo Asíncrono"| ItineraryModule
+
     ItineraryModule <-->|"Llamada Interna"| AdaptersProvider
     AdaptersProvider <-->|"REST / Circuit Breaker"| ExternalAPIs
+
     ItineraryModule -->|"Lectura / Escritura ACID"| DB_OLTP
     AnalyticsModule -.->|"Lectura Aislada"| DB_OLAP
     DB_OLTP -.->|"Replicación Asíncrona"| DB_OLAP
 
-    DB_OLAP ~~~ Leyenda
+    style ExternalSystems fill:#141b1f,stroke:#78909c,stroke-width:1.5px,stroke-dasharray:6 4,color:#b0bec5
+    style Monolito fill:#0d1117,stroke:#ffb74d,stroke-width:1.5px,stroke-dasharray:6 4,color:#ffcc80
+    style IngestionSubsystem fill:#1f1608,stroke:#ffb74d,stroke-width:1px,stroke-dasharray:3 3,color:#ffcc80
+    style CoreSubsystem fill:#0f1f14,stroke:#66bb6a,stroke-width:1px,stroke-dasharray:3 3,color:#a5d6a7
+    style StorageLayer fill:#1a1022,stroke:#ba68c8,stroke-width:1.5px,stroke-dasharray:6 4,color:#ce93d8
 
-    style ExternalSystems fill:#06202e,stroke:#38bdf8,stroke-width:2px,stroke-dasharray:6 4,color:#bae6fd
-    style Monolito fill:#0a1f14,stroke:#4ade80,stroke-width:2px,color:#bbf7d0
-    style IngestionSubsystem fill:#1c1208,stroke:#fb923c,stroke-width:1.5px,stroke-dasharray:4 3,color:#fed7aa
-    style CoreSubsystem fill:#0d1f2d,stroke:#2dd4bf,stroke-width:1.5px,stroke-dasharray:4 3,color:#99f6e4
-    style StorageLayer fill:#1a0f2e,stroke:#c084fc,stroke-width:2px,color:#e9d5ff
-    style Leyenda fill:#1a1405,stroke:#facc15,stroke-width:2px,color:#fde68a
-    style Simbologia fill:#201a07,stroke:#eab308,stroke-width:1.5px,stroke-dasharray:4 3,color:#fde68a
-    style Descripcion fill:#201a07,stroke:#eab308,stroke-width:1.5px,stroke-dasharray:4 3,color:#fde68a
-
-    linkStyle default stroke:#94a3b8,stroke-width:2px
+    linkStyle 0,1 stroke:#66bb6a,stroke-width:2px
+    linkStyle 2 stroke:#ffb74d,stroke-width:2px,stroke-dasharray:5 4
+    linkStyle 3,4 stroke:#ffb74d,stroke-width:2px
+    linkStyle 5 stroke:#66bb6a,stroke-width:2px
+    linkStyle 6 stroke:#90a4ae,stroke-width:2px
+    linkStyle 7 stroke:#ba68c8,stroke-width:2px
+    linkStyle 8,9 stroke:#ba68c8,stroke-width:2px,stroke-dasharray:5 4
 ```
 
 ---

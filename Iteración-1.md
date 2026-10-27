@@ -78,7 +78,7 @@ Se prioriza y selecciona la **Opción A: Monolito Modular**. En las etapas inici
 
 ## Paso 6: Bosquejar Vistas y Registrar Decisiones
 
-## Paso 6: Bosquejar Vistas y Registrar Decisiones
+### 1. Diagrama de Contexto — Vista de Caja Negra
 
 ```mermaid
 %%{init: {'theme': 'dark', 'themeVariables': {
@@ -123,9 +123,26 @@ graph TD
     linkStyle 0,1 stroke:#4fc3f7,stroke-width:2px
     linkStyle 2,3,4 stroke:#ffb74d,stroke-width:2px
 ```
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'fontFamily': 'Segoe UI, Roboto, sans-serif',
+  'fontSize': '15px',
+  'lineColor': '#8b949e',
+  'edgeLabelBackground': '#0d1117',
+  'clusterBkg': '#161b22',
+  'clusterBorder': '#30363d'
+}}}%%
+graph LR
+    classDef system fill:#3d2a0a,stroke:#ffb74d,stroke-width:3px,color:#fff3e0,rx:10,ry:10;
+    classDef actor fill:#0b2f47,stroke:#4fc3f7,stroke-width:2px,color:#e1f5fe,rx:10,ry:10;
+    classDef external fill:#1f2a30,stroke:#90a4ae,stroke-width:2px,color:#eceff1,rx:10,ry:10;
+    classDef desc fill:#0d1117,stroke:#30363d,stroke-width:1px,color:#c9d1d9,rx:6,ry:6;
 
-### 1. Diagrama de Contexto — Vista de Caja Negra
-https://drive.google.com/file/d/1j0Ac9V3XyyWf9Cy3v0T232Izq3pOqPi_/view?usp=drive_link
+    subgraph Leyenda["📖 Leyenda de la Vista de Contexto (Iteración 1)"]
+        direction LR
+
+        subgraph L1[" "]
+
 
 ### 2. Diagrama de Componentes y Conectores (C&C) — Distribución Interna del Monolito Modular
 https://drive.google.com/file/d/11egR4r2UJeYcud1CwqsJaeouurIDXpix/view?usp=drive_link

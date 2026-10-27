@@ -45,12 +45,182 @@
 ## Paso 6: Bosquejar Vistas y Registrar Decisiones 
 
 ### 1. Diagrama de Componentes y Conectores (C&C View) — Autenticación en el Monolito
-https://drive.google.com/file/d/1dUw1Waic4Qb5m7TzPdOi27JPzV0fkWYO/view?usp=drive_link
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'fontFamily': 'Segoe UI, Roboto, sans-serif',
+  'fontSize': '15px',
+  'lineColor': '#8b949e',
+  'edgeLabelBackground': '#0d1117',
+  'clusterBkg': '#161b22',
+  'clusterBorder': '#30363d'
+}}}%%
+graph TD
+    classDef client fill:#0b2f47,stroke:#4fc3f7,stroke-width:2px,color:#e1f5fe,rx:10,ry:10;
+    classDef module fill:#12301a,stroke:#66bb6a,stroke-width:2px,color:#e8f5e9,rx:10,ry:10;
+    classDef sec fill:#3d1214,stroke:#ef5350,stroke-width:2px,color:#ffebee,rx:10,ry:10;
+    classDef db fill:#2d1a3d,stroke:#ba68c8,stroke-width:2px,color:#f3e5f5;
+
+    ClientWeb["💻 <b>Cliente Navegador Web</b><br/>Web Client"]:::client
+    ClientMobile["📱 <b>Cliente Aplicación Móvil</b><br/>Mobile Client"]:::client
+
+    subgraph Monolito["🏛️ Monolito Modular Trotamundos / Trotamundos Modular Monolith (Iteración 4)"]
+        subgraph Entrada["🚪 Capa de Entrada / Entry Layer"]
+            JwtFilter["🛡️ <b>JwtAuthFilter</b>"]:::sec
+            Controllers["🚪 <b>Controladores API</b><br/>API Controllers"]:::module
+        end
+        AuthModule["🔐 <b>Módulo de Autenticación</b><br/>AuthModule"]:::module
+        TokenService["🔑 <b>TokenService</b>"]:::sec
+        ItineraryModule["🗺️ <b>Módulo de Itinerarios</b><br/>ItineraryModule"]:::module
+    end
+
+    Redis[("⚡ <b>Redis</b><br/>Refresh Tokens y Denylist")]:::db
+    DB_OLTP[("🗄️ <b>Base de Datos Principal</b><br/>OLTP")]:::db
+
+    ClientWeb -->|"HTTPS / REST + Bearer JWT"| JwtFilter
+    ClientMobile -->|"HTTPS / REST + Bearer JWT"| JwtFilter
+    JwtFilter -->|"usuario_id del claim sub"| Controllers
+    Controllers --> AuthModule
+    Controllers --> ItineraryModule
+    AuthModule --> TokenService
+    TokenService -->|"RESP"| Redis
+    JwtFilter -.->|"Consulta de tokens cerrados"| Redis
+    AuthModule -->|"auth_schema"| DB_OLTP
+    ItineraryModule -->|"Consultas con usuario_id"| DB_OLTP
+
+    style Monolito fill:#0d1117,stroke:#ffb74d,stroke-width:1.5px,stroke-dasharray:6 4,color:#ffcc80
+    style Entrada fill:#2a0f11,stroke:#ef5350,stroke-width:1px,stroke-dasharray:3 3,color:#ef9a9a
+
+    linkStyle 0,1 stroke:#4fc3f7,stroke-width:2px
+    linkStyle 2 stroke:#ef5350,stroke-width:2px
+    linkStyle 3,4 stroke:#66bb6a,stroke-width:2px
+    linkStyle 5,6 stroke:#ef5350,stroke-width:2px
+    linkStyle 7 stroke:#ef5350,stroke-width:2px,stroke-dasharray:5 4
+    linkStyle 8,9 stroke:#ba68c8,stroke-width:2px
+```
+
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'fontFamily': 'Segoe UI, Roboto, sans-serif',
+  'fontSize': '15px',
+  'lineColor': '#8b949e',
+  'edgeLabelBackground': '#0d1117',
+  'clusterBkg': '#161b22',
+  'clusterBorder': '#30363d'
+}}}%%
+graph TB
+    classDef client fill:#0b2f47,stroke:#4fc3f7,stroke-width:2px,color:#e1f5fe,rx:10,ry:10;
+    classDef container fill:#0d1117,stroke:#ffb74d,stroke-width:2px,color:#ffcc80,rx:10,ry:10;
+    classDef module fill:#12301a,stroke:#66bb6a,stroke-width:2px,color:#e8f5e9,rx:10,ry:10;
+    classDef sec fill:#3d1214,stroke:#ef5350,stroke-width:2px,color:#ffebee,rx:10,ry:10;
+    classDef db fill:#2d1a3d,stroke:#ba68c8,stroke-width:2px,color:#f3e5f5;
+    classDef desc fill:#0d1117,stroke:#30363d,stroke-width:1px,color:#c9d1d9,rx:6,ry:6;
+
+    subgraph Leyenda["📋 Leyenda Explícita del Diagrama C&C (Iteración 4)"]
+        direction TB
+
+        subgraph Componentes["🧱 Componentes"]
+            direction TB
+            C1["🏛️ <b>Monolito Modular</b><br/>Frontera del artefacto ejecutable único"]:::container
+            C2["💻 <b>Clientes Externos</b><br/>Navegador web y app móvil que envían el Bearer JWT"]:::client
+            C3["🛡️ <b>Componentes de Seguridad</b><br/>JwtAuthFilter (valida el token) y TokenService (emite y revoca)"]:::sec
+            C4["🧩 <b>Módulos Internos</b><br/>Controladores API, Autenticación e Itinerarios"]:::module
+            C5[("🗄️ <b>Almacenes de Datos</b><br/>Redis (refresh tokens y denylist) y OLTP principal")]:::db
+            C6["📦 <b>Capa de Entrada (caja punteada)</b><br/>Agrupa el filtro JWT y los controladores"]:::desc
+            C1 ~~~ C2 ~~~ C3 ~~~ C4 ~~~ C5 ~~~ C6
+        end
+
+        subgraph Lineas["🔗 Conexiones (Líneas)"]
+            direction TB
+            A1["Cliente"]:::client -->|"HTTPS / REST + Bearer JWT"| B1["JwtAuthFilter"]:::sec
+            A2["JwtAuthFilter"]:::sec -->|"usuario_id del claim sub"| B2["Controladores"]:::module
+            A3["Controladores"]:::module -->|"Llamada interna"| B3["Módulo"]:::module
+            A4["AuthModule"]:::module -->|"Emisión de tokens"| B4["TokenService"]:::sec
+            A5["TokenService"]:::sec -->|"RESP"| B5[("Redis")]:::db
+            A6["JwtAuthFilter"]:::sec -.->|"Consulta de tokens cerrados"| B6[("Redis")]:::db
+            A7["Módulo"]:::module -->|"auth_schema / consultas con usuario_id"| B7[("OLTP")]:::db
+        end
+    end
+
+    style Leyenda fill:#0d1117,stroke:#58a6ff,stroke-width:1.5px,color:#58a6ff
+    style Componentes fill:#161b22,stroke:#ffb74d,stroke-width:1px,stroke-dasharray:6 4,color:#ffcc80
+    style Lineas fill:#161b22,stroke:#4fc3f7,stroke-width:1px,stroke-dasharray:6 4,color:#81d4fa
+
+    linkStyle 5 stroke:#4fc3f7,stroke-width:2px
+    linkStyle 6 stroke:#ef5350,stroke-width:2px
+    linkStyle 7 stroke:#66bb6a,stroke-width:2px
+    linkStyle 8 stroke:#ef5350,stroke-width:2px
+    linkStyle 9 stroke:#ef5350,stroke-width:2px
+    linkStyle 10 stroke:#ef5350,stroke-width:2px,stroke-dasharray:5 4
+    linkStyle 11 stroke:#ba68c8,stroke-width:2px
+```
+
+
 
 ---
 
 ### 2. Diagrama de Secuencia UML (Vista Dinámica): Ciclo de Sesión y Validación de Token
-https://drive.google.com/file/d/1fSmozdweYbx5JUthu0GKj0h-Eu6P9MCg/view?usp=drive_link
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'fontFamily': 'Segoe UI, Roboto, sans-serif',
+  'fontSize': '15px',
+  'actorBkg': '#0b2f47',
+  'actorBorder': '#4fc3f7',
+  'actorTextColor': '#e1f5fe',
+  'actorLineColor': '#484f58',
+  'signalColor': '#8b949e',
+  'signalTextColor': '#c9d1d9',
+  'noteBkgColor': '#3d2a0a',
+  'noteBorderColor': '#ffb74d',
+  'noteTextColor': '#fff3e0',
+  'activationBkgColor': '#161b22',
+  'activationBorderColor': '#58a6ff',
+  'sequenceNumberColor': '#0d1117',
+  'labelBoxBkgColor': '#161b22',
+  'labelBoxBorderColor': '#30363d',
+  'labelTextColor': '#c9d1d9'
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Client as 🧳 Viajero / Cliente (Web / Mobile)
+    participant Filter as 🛡️ JwtAuthFilter
+    participant Auth as 🔐 AuthModule
+    participant Token as 🔑 TokenService
+    participant Redis as ⚡ Redis
+    participant Core as 🗺️ ItineraryModule
+    participant DB as 🗄️ DB_OLTP
+
+    rect rgba(79, 195, 247, 0.12)
+        Note over Client, DB: 🔓 Flujo 1: Inicio de Sesión (US-01, US-02)
+        Client->>Auth: POST /auth/login
+        Auth->>DB: Verificar credenciales
+        Auth->>Token: Emitir tokens
+        Token->>Redis: Guardar hash del refresh token con TTL
+        Token-->>Client: Access JWT (15 min) y refresh token
+    end
+
+    rect rgba(102, 187, 106, 0.12)
+        Note over Client, DB: 🛡️ Flujo 2: Solicitud Autenticada y Aislada (QAS-15, US-03)
+        Client->>Filter: GET /trips con Bearer JWT
+        Filter->>Filter: Validar firma y vigencia en memoria
+        alt ✅ Token válido
+            Filter->>Core: Consultar viajes del usuario_id del token
+            Core->>DB: SELECT filtrado por usuario_id
+            Core-->>Client: HTTP 200 OK con los viajes propios
+        else ❌ Token inválido o vencido
+            Filter-->>Client: HTTP 401 Unauthorized
+        end
+    end
+
+    rect rgba(255, 183, 77, 0.14)
+        Note over Client, Redis: 🔄 Flujo 3: Renovación y Cierre de Sesión
+        Client->>Auth: POST /auth/refresh
+        Auth->>Token: Validar y rotar refresh token
+        Token->>Redis: Reemplazar hash del refresh token
+        Token-->>Client: Nuevo access JWT y nuevo refresh token
+        Client->>Auth: POST /auth/logout
+        Token->>Redis: Borrar refresh token y registrar jti cerrado
+    end
+```
 
 ---
 

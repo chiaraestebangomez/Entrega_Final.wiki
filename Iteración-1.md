@@ -78,11 +78,12 @@ Se prioriza y selecciona la **Opción A: Monolito Modular**. En las etapas inici
 
 ## Paso 6: Bosquejar Vistas y Registrar Decisiones
 
-### 1. Diagrama de Contexto — Vista de Caja Negra (Iteración 1)
+### 1. Diagrama de Contexto — Vista de Caja Negra
 https://drive.google.com/file/d/1j0Ac9V3XyyWf9Cy3v0T232Izq3pOqPi_/view?usp=drive_link
 
-### 2. Diagrama de Componentes y Conectores (C&C) — Distribución Interna del Monolito Modular (Iteración 1)
+### 2. Diagrama de Componentes y Conectores (C&C) — Distribución Interna del Monolito Modular
 https://drive.google.com/file/d/11egR4r2UJeYcud1CwqsJaeouurIDXpix/view?usp=drive_link
+
 ---
 
 ## Paso 7: Evaluar el Diseño y Analizar el Tablero Design Kanban

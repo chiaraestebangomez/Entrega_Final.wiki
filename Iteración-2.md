@@ -3,7 +3,7 @@
 - **Objetivo de la Iteración 2:** Diseñar la estructura e interacciones internas de los módulos del backend para dar soporte al procesamiento de reservas recibidas por correo, la comunicación con proveedores externos y la generación de reportes, satisfaciendo los atributos de latencia, frescura de datos y resiliencia ante fallas.
 - **Drivers Seleccionados:**
   - **Requerimientos Funcionales Primarios:** US-04..06, US-11/12, US-16/17, US-30/31.
-  - **Escenarios de Atributos de Calidad Primarios:** QAS-01, QAS-02, QAS-04, QAS-07, QAS-20.
+  - **Escenarios de Atributos de Calidad Primarios:** QA-01, QA-02, QA-04, QA-07, QA-20.
 
 ---
 
@@ -60,8 +60,8 @@ https://drive.google.com/file/d/12zZe0b8F80rTTw142NF05It9YcckVdaZ/view?usp=drive
 | **US-11/12** | Completo | Resuelto vía `AdaptersProvider` e interfaz `ITransportAdapter`. |
 | **US-16/17** | Completo | Resuelto mediante `ItineraryModule`. |
 | **US-30/31** | Completo| Resuelto mediante `AnalyticsModule` sobre `DB_OLAP`. |
-| **QAS-01** | Completo | Ingesta procesada en cola en segundo plano. |
-| **QAS-02** | Completo | Lecturas locales en memoria sin bloqueos externos. |
-| **QAS-04** | Completo | Consultas redirigidas a la réplica `DB_OLAP`. |
-| **QAS-07** | Completo | Cortocircuito y respuesta desde caché (*stale data*). |
-| **QAS-20** | Completo | Contrato `ITransportAdapter` independiente del core. |
+| **QA-01** | Completo | Ingesta procesada en cola en segundo plano. |
+| **QA-02** | Completo | Lecturas locales en memoria sin bloqueos externos. |
+| **QA-04** | Completo | Consultas redirigidas a la réplica `DB_OLAP`. |
+| **QA-07** | Completo | Cortocircuito y respuesta desde caché (*stale data*). |
+| **QA-20** | Completo | Contrato `ITransportAdapter` independiente del core. |

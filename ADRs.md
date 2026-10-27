@@ -150,8 +150,6 @@ Se selecciona la **Opción A**.
 # ADR-03: Alta Disponibilidad con Patroni Failover, Capa de Borde CDN y Hash Sharding en PostgreSQL
 
 **Estatus:** Aceptado (Accepted)\
-**Fecha:** 2026-10-27\
-**Decisores:** Equipo de Arquitectura de Software\
 **Iteración:** 3
 
 ## 1. Contexto de la decisión

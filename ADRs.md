@@ -1,7 +1,7 @@
 # ADR-01: Selección del Estilo Arquitectónico Base (Monolito Modular)
 
 * **Estatus:** Aceptado (Accepted)   
-
+* **Iteración:** 2
 ---
 
 ## 1. Contexto de la Decisión

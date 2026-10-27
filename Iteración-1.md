@@ -81,24 +81,32 @@ Se prioriza y selecciona la **Opción A: Monolito Modular**. En las etapas inici
 ## Paso 6: Bosquejar Vistas y Registrar Decisiones
 
 ```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'fontFamily': 'Segoe UI, Roboto, sans-serif',
+  'fontSize': '15px',
+  'lineColor': '#8b949e',
+  'edgeLabelBackground': '#0d1117',
+  'clusterBkg': '#161b22',
+  'clusterBorder': '#30363d'
+}}}%%
 graph TD
-    classDef system fill:#fff3e0,stroke:#f57c00,stroke-width:3px;
-    classDef actor fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
-    classDef external fill:#eceff1,stroke:#455a64,stroke-width:2px;
+    classDef system fill:#3d2a0a,stroke:#ffb74d,stroke-width:3px,color:#fff3e0,rx:10,ry:10;
+    classDef actor fill:#0b2f47,stroke:#4fc3f7,stroke-width:2px,color:#e1f5fe,rx:10,ry:10;
+    classDef external fill:#1f2a30,stroke:#90a4ae,stroke-width:2px,color:#eceff1,rx:10,ry:10;
 
-    subgraph Frontera["Frontera del Sistema / System Boundary"]
-        Trotamundos["<b>Plataforma Trotamundos</b><br/>(Sistema Principal / System Black Box)"]:::system
+    subgraph UsuariosActores["👥 Usuarios y Actores Humanos / Users & Human Actors"]
+        Viajero["🧳 <b>Viajero / Traveler</b><br/>(Navegador Web & App Móvil)"]:::actor
+        Agencia["🏢 <b>Agencia de Viajes / Travel Agency</b><br/>(Portal Corporativo / Analytics)"]:::actor
     end
 
-    subgraph UsuariosActores["Usuarios y Actores Humanos / Users & Human Actors"]
-        Viajero["Viajero / Traveler<br/>(Navegador Web & App Móvil)"]:::actor
-        Agencia["Agencia de Viajes / Travel Agency<br/>(Portal Corporativo / Analytics)"]:::actor
+    subgraph Frontera["🔶 Frontera del Sistema / System Boundary"]
+        Trotamundos["🌍 <b>Plataforma Trotamundos</b><br/>(Sistema Principal / System Black Box)"]:::system
     end
 
-    subgraph SistemasExternos["Sistemas Externos & Proveedores / External Systems & Providers"]
-        ServidorCorreo["Servidores de Correo / Mail Servers<br/>(Gmail, Outlook via IMAP/OAuth2)"]:::external
-        APIsProveedores["APIs de Proveedores / Provider APIs<br/>(Aerolíneas, Hoteles, Transporte)"]:::external
-        OAuthProviders["Proveedores de Identidad / Identity Providers<br/>(Google, Apple OAuth2)"]:::external
+    subgraph SistemasExternos["🔌 Sistemas Externos & Proveedores / External Systems & Providers"]
+        ServidorCorreo["📧 <b>Servidores de Correo / Mail Servers</b><br/>(Gmail, Outlook via IMAP/OAuth2)"]:::external
+        APIsProveedores["✈️ <b>APIs de Proveedores / Provider APIs</b><br/>(Aerolíneas, Hoteles, Transporte)"]:::external
+        OAuthProviders["🔐 <b>Proveedores de Identidad / Identity Providers</b><br/>(Google, Apple OAuth2)"]:::external
     end
 
     Viajero -->|"HTTPS / REST<br/>Gestión de Itinerarios"| Trotamundos
@@ -107,8 +115,14 @@ graph TD
     Trotamundos <-->|"OAuth 2.0 / IMAP<br/>Ingesta de Confirmaciones"| ServidorCorreo
     Trotamundos <-->|"REST / HTTPS<br/>Sincronización de Reservas"| APIsProveedores
     Trotamundos <-->|"OAuth 2.0 / OpenID<br/>Autenticación de Usuarios"| OAuthProviders
-```
 
+    style UsuariosActores fill:#0d1b2a,stroke:#4fc3f7,stroke-width:1.5px,stroke-dasharray:6 4,color:#81d4fa
+    style Frontera fill:#1f1608,stroke:#ffb74d,stroke-width:1.5px,stroke-dasharray:6 4,color:#ffcc80
+    style SistemasExternos fill:#141b1f,stroke:#78909c,stroke-width:1.5px,stroke-dasharray:6 4,color:#b0bec5
+
+    linkStyle 0,1 stroke:#4fc3f7,stroke-width:2px
+    linkStyle 2,3,4 stroke:#ffb74d,stroke-width:2px
+```
 
 ### 1. Diagrama de Contexto — Vista de Caja Negra
 https://drive.google.com/file/d/1j0Ac9V3XyyWf9Cy3v0T232Izq3pOqPi_/view?usp=drive_link

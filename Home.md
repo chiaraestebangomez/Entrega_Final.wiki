@@ -21,7 +21,7 @@ El diseño de la arquitectura se documenta de forma incremental siguiendo las it
 
 | Iteración | Alcance y Objetivo | Estado | Documento |
 | :---: | :--- | :---: | :---: |
-| **Iteración 1** | Estructura arquitectónica general, estilo base y delimitación del sistema. | 🟢 Completado | [Ver Iteración 1](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteracion-1-ADD) |
+| **Iteración 1** | Estructura arquitectónica general, estilo base y delimitación del sistema. | 🟢 Completado | [Ver Iteración 1](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteraci%C3%B3n-1) |
 | **Iteración 2** | Módulos internos, ingesta asincrónica, adaptadores de terceros y aislamiento OLAP. | 🟢 Completado | [Ver Iteración 2](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteracion-2-ADD) |
 | **Iteración 3** | Redundancia de infraestructura, alta disponibilidad y conmutación (*failover*). | 🟢 Completado | [Ver Iteración 3](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteracion-3-ADD) |
 | **Iteración 4** | Despliegue, pipeline CI/CD e infraestructura como código (IaC). | 🟢 Completado | [Ver Iteración 4](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteracion-4-ADD) |

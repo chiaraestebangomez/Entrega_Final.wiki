@@ -4,6 +4,17 @@ Bienvenido a la documentación de arquitectura de **Trotamundos**, la plataforma
 
 ---
 
+## 🎯 Drivers e Impulsores de Arquitectura
+
+Accedé a la documentación detallada de los factores que guían las decisiones de diseño del sistema:
+
+* 🎯 **[Atributos de Calidad](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Atributos-de-Calidad)**: Definición de los requerimientos no funcionales clave del sistema.
+* ⚡ **[Escenarios de Calidad (QAS)](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Escenarios-de-Calidad)**: Escenarios detallados en formato estímulo-respuesta (QAS-01 a QAS-20).
+* 🔒 **[Restricciones](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Restricciones)**: Limitaciones técnicas, de negocio y regulatorias del proyecto.
+* 📋 **[Historias de Usuario (US)](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Historias-de-Usuario)**: Requerimientos funcionales primarios de la plataforma.
+* 📊 **[Matriz de Impulsores](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Matriz-Impulsores)**: Mapeo global de trazabilidad entre drivers y decisiones de diseño.
+
+---
 
 ## 🛠️ Iteraciones de Diseño (Método ADD)
 
@@ -13,8 +24,8 @@ El diseño de la arquitectura se documenta de forma incremental siguiendo las it
 | :---: | :--- | :---: | :---: |
 | **Iteración 1** | Estructura arquitectónica general, estilo base y delimitación del sistema. | 🟢 Completado | [Ver Iteración 1](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteracion-1-ADD) |
 | **Iteración 2** | Módulos internos, ingesta asincrónica, adaptadores de terceros y aislamiento OLAP. | 🟢 Completado | [Ver Iteración 2](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteracion-2-ADD) |
-| **Iteración 3** | Redundancia de infraestructura, alta disponibilidad y conmutación (*failover*). | 🟡 En Planeación | [Ver Iteración 3](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteracion-3-ADD) |
-| **Iteración 4** | Despliegue, pipeline CI/CD e infraestructura como código (IaC). | ⚪ Pendiente | [Ver Iteración 4](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteracion-4-ADD) |
+| **Iteración 3** | Redundancia de infraestructura, alta disponibilidad y conmutación (*failover*). | 🟢 Completado | [Ver Iteración 3](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteracion-3-ADD) |
+| **Iteración 4** | Despliegue, pipeline CI/CD e infraestructura como código (IaC). | 🟢 Completado | [Ver Iteración 4](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteracion-4-ADD) |
 
 ---
 
@@ -37,4 +48,3 @@ Historial de decisiones clave adoptadas según el formato **MADR**:
 * 📊 **[Diagrama C&C — Iteración 2](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Diagrama-CC-Iteracion-2)**: Estructura interna de módulos, colas y réplica de base de datos.
 
 ---
-

@@ -171,7 +171,65 @@ graph TB
 ---
 
 ### 2. Diagrama de Secuencia UML (Vista Dinámica): Conmutación Automática por Falla (Failover & Replicación)
-https://drive.google.com/file/d/1svfYWOFd7MIRDs0pAiLtakeEhCzmWiP0/view?usp=drive_link
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'fontFamily': 'Segoe UI, Roboto, sans-serif',
+  'fontSize': '15px',
+  'actorBkg': '#0b2f47',
+  'actorBorder': '#4fc3f7',
+  'actorTextColor': '#e1f5fe',
+  'actorLineColor': '#484f58',
+  'signalColor': '#8b949e',
+  'signalTextColor': '#c9d1d9',
+  'noteBkgColor': '#3d2a0a',
+  'noteBorderColor': '#ffb74d',
+  'noteTextColor': '#fff3e0',
+  'activationBkgColor': '#161b22',
+  'activationBorderColor': '#58a6ff',
+  'sequenceNumberColor': '#0d1117',
+  'labelBoxBkgColor': '#161b22',
+  'labelBoxBorderColor': '#30363d',
+  'labelTextColor': '#c9d1d9'
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Client as 🧳 Cliente / Client (Web / Mobile)
+    participant ALB as ⚖️ Balanceador de Carga / ALB
+    participant Primary as 🗄️ DB_OLTP Primary (Master)
+    participant Patroni as 🛡️ Patroni / Health Monitor
+    participant Standby as 🗄️ DB_OLTP Standby (Replica)
+
+    rect rgba(102, 187, 106, 0.12)
+        Note over Primary, Standby: ✅ Operación Normal: Replicación Semi-síncrona (RPO=0)
+        Client->>ALB: Petición HTTP / Transacción de Reserva
+        ALB->>Primary: Escritura JDBC en Master
+        Primary->>Standby: Replicar log WAL (Streaming Replication)
+        Standby-->>Primary: ACK Confirmación de Réplica
+        Primary-->>ALB: Confirmación de Transacción
+        ALB-->>Client: HTTP 200 OK (Reserva Confirmada)
+    end
+
+    rect rgba(239, 83, 80, 0.14)
+        Note over Primary, Patroni: ⚠️ Detección de Falla en Nodo Master (QAS-05, QAS-06)
+        Patroni-x Primary: Ping / Heartbeat Check (Primary Caído)
+        Patroni->>Patroni: Detectar falla (Timeout de respuesta)
+    end
+
+    rect rgba(255, 183, 77, 0.14)
+        Note over Patroni, Standby: 🔄 Proceso de Failover Automático (≤ 30 s)
+        Patroni->>Standby: Promocionar Standby a NUEVO MASTER
+        Standby->>Standby: Cambiar estado a Escritura (Read-Write)
+        Patroni->>ALB: Actualizar punteros de conexión JDBC / Routing
+    end
+
+    rect rgba(79, 195, 247, 0.12)
+        Note over Client, Standby: 🚀 Recuperación Transparente sin Pérdida de Datos
+        Client->>ALB: Nueva Petición HTTP / Transacción
+        ALB->>Standby: Escritura JDBC en NUEVO MASTER
+        Standby-->>ALB: Confirmación de Transacción
+        ALB-->>Client: HTTP 200 OK (0 Reservas Perdidas - RPO=0)
+    end
+```
 
 ---
 

@@ -142,7 +142,38 @@ graph LR
         direction LR
 
         subgraph L1[" "]
+            direction LR
+            K1["🌍 <b>Trotamundos</b>"]:::system
+            D1["<b>Caja Central</b><br/>Frontera del sistema como<br/>caja negra (System Boundary)"]:::desc
+            K1 --- D1
+        end
 
+        subgraph L2[" "]
+            direction LR
+            K2["🧳 <b>Viajero</b> · 🏢 <b>Agencia</b>"]:::actor
+            D2["<b>Actores Humanos</b><br/>Usuarios que consumen servicios<br/>desde la web y la app móvil"]:::desc
+            K2 --- D2
+        end
+
+        subgraph L3[" "]
+            direction LR
+            K3["📧 <b>ServidorCorreo</b><br/>✈️ <b>APIsProveedores</b><br/>🔐 <b>OAuthProviders</b>"]:::external
+            D3["<b>Sistemas Externos</b><br/>Servicios de terceros que<br/>interactúan con la plataforma"]:::desc
+            K3 --- D3
+        end
+
+        L1 ~~~ L2 ~~~ L3
+    end
+
+    style Leyenda fill:#0d1117,stroke:#58a6ff,stroke-width:1.5px,color:#58a6ff
+    style L1 fill:#1f1608,stroke:#ffb74d,stroke-width:1px,stroke-dasharray:6 4
+    style L2 fill:#0d1b2a,stroke:#4fc3f7,stroke-width:1px,stroke-dasharray:6 4
+    style L3 fill:#141b1f,stroke:#78909c,stroke-width:1px,stroke-dasharray:6 4
+
+    linkStyle 0 stroke:#ffb74d,stroke-width:2px
+    linkStyle 1 stroke:#4fc3f7,stroke-width:2px
+    linkStyle 2 stroke:#78909c,stroke-width:2px
+```
 
 ### 2. Diagrama de Componentes y Conectores (C&C) — Distribución Interna del Monolito Modular
 https://drive.google.com/file/d/11egR4r2UJeYcud1CwqsJaeouurIDXpix/view?usp=drive_link

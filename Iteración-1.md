@@ -237,6 +237,48 @@ graph TD
     linkStyle 9 stroke:#ba68c8,stroke-width:2px,stroke-dasharray:5 4
 ```
 
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'fontFamily': 'Segoe UI, Roboto, sans-serif',
+  'fontSize': '15px',
+  'lineColor': '#8b949e',
+  'edgeLabelBackground': '#0d1117',
+  'clusterBkg': '#161b22',
+  'clusterBorder': '#30363d'
+}}}%%
+graph TB
+    classDef container fill:#3d2a0a,stroke:#ffb74d,stroke-width:3px,color:#fff3e0,rx:10,ry:10;
+    classDef module fill:#12301a,stroke:#66bb6a,stroke-width:2px,color:#e8f5e9,rx:10,ry:10;
+    classDef desc fill:#0d1117,stroke:#30363d,stroke-width:1px,color:#c9d1d9,rx:6,ry:6;
+
+    subgraph Leyenda["📋 Leyenda Explícita del Diagrama C&C (Iteración 1)"]
+        direction TB
+
+        subgraph L1[" "]
+            direction LR
+            K1["🏛️ <b>Monolito</b>"]:::container
+            D1["<b>Caja de Contención Externa</b><br/>Frontera del artefacto<br/>ejecutable único"]:::desc
+            K1 --- D1
+        end
+
+        subgraph L2[" "]
+            direction LR
+            K2["🧩 <b>Módulos Internos</b>"]:::module
+            D2["<b>Subdominios del sistema</b><br/>Organizados en código con<br/>responsabilidades desacopladas"]:::desc
+            K2 --- D2
+        end
+
+        L1 ~~~ L2
+    end
+
+    style Leyenda fill:#0d1117,stroke:#58a6ff,stroke-width:1.5px,color:#58a6ff
+    style L1 fill:#1f1608,stroke:#ffb74d,stroke-width:1px,stroke-dasharray:6 4
+    style L2 fill:#0f1f14,stroke:#66bb6a,stroke-width:1px,stroke-dasharray:6 4
+
+    linkStyle 0 stroke:#ffb74d,stroke-width:2px
+    linkStyle 1 stroke:#66bb6a,stroke-width:2px
+```
+
 ---
 
 ## Paso 7: Evaluar el Diseño y Analizar el Tablero Design Kanban

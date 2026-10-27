@@ -1,5 +1,3 @@
-# Tabla de Restricciones del Sistema (Constraints — CON)
-
 | ID | Restricción (Constraint) | Descripción / Origen | Impacto Arquitectónico Directo |
 | --- | --- | --- | --- |
 | **CON-01** | **Volumen y Escala Nominales** | El sistema debe operar con 15 millones de cuentas registradas y 2 millones de usuarios activos semanales. | Exige diseñar modelos de datos escalables y estrategias de particionado o almacenamiento distribuido. |

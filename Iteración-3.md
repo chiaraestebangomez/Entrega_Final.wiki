@@ -44,7 +44,129 @@ Se prioriza y selecciona la **Opción A**. La redundancia pasiva guiada por Patr
 ## Paso 6: Bosquejar Vistas y Registrar Decisiones
 
 ### 1. Diagrama de Despliegue — Infraestructura y Alta Disponibilidad
-https://drive.google.com/file/d/1rXvhxNuKypnLvgKZ9cOY4Vq5nA7f4X4i/view?usp=drive_link
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'fontFamily': 'Segoe UI, Roboto, sans-serif',
+  'fontSize': '15px',
+  'lineColor': '#8b949e',
+  'edgeLabelBackground': '#0d1117',
+  'clusterBkg': '#161b22',
+  'clusterBorder': '#30363d'
+}}}%%
+graph TD
+    classDef borde fill:#0b2f47,stroke:#4fc3f7,stroke-width:2px,color:#e1f5fe,rx:10,ry:10;
+    classDef compute fill:#12301a,stroke:#66bb6a,stroke-width:2px,color:#e8f5e9,rx:10,ry:10;
+    classDef db fill:#2d1a3d,stroke:#ba68c8,stroke-width:2px,color:#f3e5f5;
+    classDef monitor fill:#3d1214,stroke:#ef5350,stroke-width:2px,color:#ffebee,rx:10,ry:10;
+
+    subgraph CapaBorde["🌐 Capa de Borde y Enrutamiento / Edge Layer"]
+        CDN["☁️ <b>CDN Cloudflare</b><br/>Caché Móvil FCP ≤ 1.4s (QAS-03)"]:::borde
+        ALB["⚖️ <b>Balanceador de Carga / ALB</b><br/>NGINX"]:::borde
+    end
+
+    subgraph CapaComputo["🖥️ Capa de Cómputo Backend / Stateless Compute Tier"]
+        Node1["🟢 <b>Nodo App 1 (Activo - Primario)</b><br/>Monolito Modular"]:::compute
+        Node2["🟡 <b>Nodo App 2 (Standby / Auto-Scale)</b><br/>Monolito Modular"]:::compute
+    end
+
+    subgraph CapaEstado["🧠 Capa de Estado y Sesiones / State Tier"]
+        Redis[("⚡ <b>Cluster Redis</b><br/>Sesiones Distribuidas & JWT")]:::db
+    end
+
+    subgraph CapaDatos["💾 Capa de Datos Persistente / Sharded Data Tier"]
+        DBPrimary[("🗄️ <b>PostgreSQL Primary Master</b><br/>Escrituras / Shard Key usuario_id")]:::db
+        DBStandby[("🗄️ <b>PostgreSQL Standby Replica</b><br/>Réplica Semi-Síncrona RPO=0")]:::db
+    end
+
+    subgraph CapaMonitoreo["🩺 Capa de Orquestación y Salud / HA Management"]
+        Patroni["🛡️ <b>Patroni / Health Monitor Manager</b><br/>Heartbeat / Failover ≤ 30s (QAS-06)"]:::monitor
+    end
+
+    CDN -->|"HTTPS / 443"| ALB
+    ALB -->|"HTTP / 8080 (Tráfico Normal)"| Node1
+    ALB -.->|"HTTP / 8080 (Failover / Pico)"| Node2
+
+    Node1 <-->|"RESP / 6379"| Redis
+    Node2 <-->|"RESP / 6379"| Redis
+
+    Node1 -->|"JDBC / 5432 (Escrituras/Lecturas)"| DBPrimary
+    Node2 -.->|"JDBC / 5432 (Backup)"| DBPrimary
+
+    DBPrimary ==>|"Replicación Semi-Síncrona (RPO=0)"| DBStandby
+
+    Patroni -.->|"Heartbeat / Ping-Echo"| Node1
+    Patroni -.->|"Heartbeat / Ping-Echo"| Node2
+    Patroni -.->|"Heartbeat / Check BD"| DBPrimary
+    Patroni -.->|"Promoción Automática en Failover"| DBStandby
+
+    style CapaBorde fill:#0d1b2a,stroke:#4fc3f7,stroke-width:1.5px,stroke-dasharray:6 4,color:#81d4fa
+    style CapaComputo fill:#0f1f14,stroke:#66bb6a,stroke-width:1.5px,stroke-dasharray:6 4,color:#a5d6a7
+    style CapaEstado fill:#1a1022,stroke:#ba68c8,stroke-width:1.5px,stroke-dasharray:6 4,color:#ce93d8
+    style CapaDatos fill:#1a1022,stroke:#ba68c8,stroke-width:1.5px,stroke-dasharray:6 4,color:#ce93d8
+    style CapaMonitoreo fill:#2a0f11,stroke:#ef5350,stroke-width:1.5px,stroke-dasharray:6 4,color:#ef9a9a
+
+    linkStyle 0,1 stroke:#4fc3f7,stroke-width:2px
+    linkStyle 2 stroke:#4fc3f7,stroke-width:2px,stroke-dasharray:5 4
+    linkStyle 3,4 stroke:#66bb6a,stroke-width:2px
+    linkStyle 5 stroke:#ba68c8,stroke-width:2px
+    linkStyle 6 stroke:#ba68c8,stroke-width:2px,stroke-dasharray:5 4
+    linkStyle 7 stroke:#e040fb,stroke-width:4px
+    linkStyle 8,9,10,11 stroke:#ef5350,stroke-width:2px,stroke-dasharray:5 4
+```
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {
+  'fontFamily': 'Segoe UI, Roboto, sans-serif',
+  'fontSize': '15px',
+  'lineColor': '#8b949e',
+  'edgeLabelBackground': '#0d1117',
+  'clusterBkg': '#161b22',
+  'clusterBorder': '#30363d'
+}}}%%
+graph TB
+    classDef borde fill:#0b2f47,stroke:#4fc3f7,stroke-width:2px,color:#e1f5fe,rx:10,ry:10;
+    classDef compute fill:#12301a,stroke:#66bb6a,stroke-width:2px,color:#e8f5e9,rx:10,ry:10;
+    classDef db fill:#2d1a3d,stroke:#ba68c8,stroke-width:2px,color:#f3e5f5;
+    classDef monitor fill:#3d1214,stroke:#ef5350,stroke-width:2px,color:#ffebee,rx:10,ry:10;
+    classDef desc fill:#0d1117,stroke:#30363d,stroke-width:1px,color:#c9d1d9,rx:6,ry:6;
+
+    subgraph Leyenda["📋 Leyenda Explícita del Diagrama de Despliegue"]
+        direction TB
+
+        subgraph Componentes["🧱 Componentes"]
+            direction TB
+            C1["🌐 <b>Capa de Borde</b><br/>CDN y balanceador de carga (ALB)"]:::borde
+            C2["🖥️ <b>Capa de Cómputo</b><br/>Nodos del monolito modular sin estado"]:::compute
+            C3[("⚡ <b>Capa de Estado</b><br/>Redis: sesiones distribuidas y JWT")]:::db
+            C4[("🗄️ <b>Capa de Datos</b><br/>PostgreSQL Primary y Standby")]:::db
+            C5["🛡️ <b>Orquestación y Salud</b><br/>Patroni: heartbeat y failover automático"]:::monitor
+            C6["📦 <b>Capas (cajas punteadas)</b><br/>Agrupan los nodos por responsabilidad"]:::desc
+            C1 ~~~ C2 ~~~ C3 ~~~ C4 ~~~ C5 ~~~ C6
+        end
+
+        subgraph Lineas["🔗 Conexiones (Líneas)"]
+            direction TB
+            A1["CDN"]:::borde -->|"HTTPS / 443 · HTTP / 8080 (tráfico normal)"| B1["Destino"]:::desc
+            A2["ALB"]:::borde -.->|"HTTP / 8080 (Failover / Pico)"| B2["Nodo Standby"]:::compute
+            A3["Nodo App"]:::compute <-->|"RESP / 6379"| B3[("Redis")]:::db
+            A4["Nodo App"]:::compute -->|"JDBC / 5432 (Lecturas / Escrituras)"| B4[("Primary")]:::db
+            A5["Nodo Standby"]:::compute -.->|"JDBC / 5432 (Backup)"| B5[("Primary")]:::db
+            A6["Primary"]:::db ==>|"Replicación Semi-Síncrona (RPO=0)"| B6[("Standby")]:::db
+            A7["Patroni"]:::monitor -.->|"Heartbeat / Ping-Echo / Promoción en Failover"| B7["Nodo / BD"]:::desc
+        end
+    end
+
+    style Leyenda fill:#0d1117,stroke:#58a6ff,stroke-width:1.5px,color:#58a6ff
+    style Componentes fill:#161b22,stroke:#ffb74d,stroke-width:1px,stroke-dasharray:6 4,color:#ffcc80
+    style Lineas fill:#161b22,stroke:#4fc3f7,stroke-width:1px,stroke-dasharray:6 4,color:#81d4fa
+
+    linkStyle 5 stroke:#4fc3f7,stroke-width:2px
+    linkStyle 6 stroke:#4fc3f7,stroke-width:2px,stroke-dasharray:5 4
+    linkStyle 7 stroke:#66bb6a,stroke-width:2px
+    linkStyle 8 stroke:#ba68c8,stroke-width:2px
+    linkStyle 9 stroke:#ba68c8,stroke-width:2px,stroke-dasharray:5 4
+    linkStyle 10 stroke:#e040fb,stroke-width:4px
+    linkStyle 11 stroke:#ef5350,stroke-width:2px,stroke-dasharray:5 4
+```
 
 ---
 

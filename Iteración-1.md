@@ -81,7 +81,8 @@ Se instancian los módulos y capas internas del Monolito Modular, asignando resp
 ## Paso 6: Bosquejar Vistas y Registrar Decisiones de Diseño
 
 ### 1. Diagrama de Componentes y Conectores (C&C) — Monolito Modular
-*(Diagrama de componentes conceptual mantenido fuera de este documento para su posterior adición).*
+<img width="2612" height="1106" alt="mermaid-drawing (5)" src="https://github.com/user-attachments/assets/85cc8922-9e97-4490-8e6e-f1f5e955ef9a" />
+
 
 ### 2. Registro de Decisión Arquitectónica
 *(Consulte el documento independiente `adr_01_monolito_modular.md` para ver el detalle completo en formato MADR).*

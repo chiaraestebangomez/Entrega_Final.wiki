@@ -1,4 +1,8 @@
-#  ADR-2: Ingesta Asincrónica por Colas en Memoria para Procesamiento de Reservas
+
+# ADR-2
+
+---
+#  ADR-2.1: Ingesta Asincrónica por Colas en Memoria para Procesamiento de Reservas
 
 * **Estatus**: **Aceptado (Accepted)**
 * **Origen de Decisión**: Iteración 2 

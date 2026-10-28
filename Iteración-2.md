@@ -64,6 +64,7 @@ Se selecciona la **Opción A**. La utilización del patrón Adaptador aísla al 
 
 **Justificación de la Decisión 3 (Fondo para ADR-03):**
 Se selecciona la **Opción A**. La réplica analítica `DB_OLAP` previene la degradación del motor transaccional `DB_OLTP` (≤ 5%), garantizando la disponibilidad para los viajeros activos mientras las agencias procesan reportes masivos (`QA-04`).
+
 ---
 
 ## Paso 5: Instanciar Elementos, Asignar Responsabilidades y Definir Interfaces

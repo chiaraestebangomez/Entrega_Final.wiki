@@ -13,19 +13,58 @@
 
 ---
 
-## Paso 4: Elegir Conceptos de Diseño — Evaluación de Alternativas
+### Paso 4: Elegir Conceptos de Diseño — Evaluación de Alternativas por Decisión / Atributo de Calidad
 
-### Tabla 3.4.1: Evaluación de Conceptos de Infraestructura y Datos
+---
 
-| Concepto / Táctica Evaluada | Descripción Estructural | Ventajas respecto a los Drivers | Desventajas respecto a los Drivers|
+####  Decisión 1: Alta Disponibilidad y Conmutación Automática por Falla (`QA-05` y `QA-06`)
+* **Drivers Atendidos**: `QA-05` (Uptime / Disponibilidad global del 99.9%), `QA-06` (Failover automático en ≤ 30 s con RPO=0).
+* **Módulo / Componente Involucrado**: Clúster PostgreSQL + Patroni Orchestrator + DB_OLTP Standby.
+
+##### Tabla 3.4.1a: Evaluación de Alternativas para Disponibilidad y Failover de BD
+
+| Concepto / Táctica Evaluada | Descripción Estructural | Ventajas respecto a los Drivers | Desventajas respecto a los Drivers |
 | :--- | :--- | :--- | :--- |
-| **Opción A: Redundancia Pasiva Warm Spare (Patroni) + CDN Cloudflare + Hash Sharding por `usuario_id` (SELECCIONADO)** | Topología distribuida con nodos backend *stateless* detrás de un balanceador de carga (ALB), caché de activos en la capa de borde (CDN Cloudflare), clúster PostgreSQL con conmutación automática por Patroni Orchestrator y particionado horizontal por `usuario_id`. | ✓ **Conmutación en Tiempo (QA-06):** Failover automático en $\le 30\text{ s}$ con $\text{RPO}=0$ mediante replicación semi-síncrona.<br/>✓ **Uptime Global (QA-05):** Disponibilidad del $99.9\%$ sin punto único de falla.<br/>✓ **Rendimiento Móvil (QA-03):** FCP $\le 1.4\text{ s}$ gracias al almacenamiento en caché en la capa de borde.<br/>✓ **Escalabilidad de Cuentas (CON-01, QA-08):** Distribución uniforme de escrituras para $15\text{M}$ de cuentas. | Costo de infraestructura por servidores en *standby* y complejidad en la ejecución de consultas globales que no incluyan la clave de particionado (*shard key*). |
-| **Opción B: Redundancia Activa Multimaestro sobre Servidor Único sin CDN (RECHAZADO)** | Clúster de base de datos con múltiples nodos de escritura activos simultáneos sin capa de distribución en el borde. | - Aprovechamiento al $100\%$ de la capacidad de cómputo de todos los nodos en todo momento. | **Riesgo de Corrupción de Datos:** Alta complejidad y colisiones en transacciones concurrentes de itinerarios. Incapaz de cumplir **QA-03** al servir activos estáticos directamente desde el origen. |
-| **Opción C: Escalado Vertical (Scale-Up) de Servidor Único sin Replicación (RECHAZADO)** | Incremento de CPU y Memoria en un único servidor de base de datos y aplicación sin nodos de respaldo. | - Simplicidad total de administración sin entornos distribuidos. | **Violación estricta de QA-05 y QA-06:** Cualquier fallo de hardware provoca caídas prolongadas (*Downtime*) y pérdida irrecuperable de datos. |
+| **Opción A: Redundancia Pasiva Warm Spare con Patroni (SELECCIONADO)** | Clúster PostgreSQL con réplica semi-síncrona (RPO=0) gestionada por el orquestador Patroni para conmutación automática. | ✓ **Failover en Tiempo (`QA-06`)**: Conmutación automática en ≤ 30 s con RPO=0 mediante replicación semi-síncrona.<br>✓ **Uptime Global (`QA-05`)**: Disponibilidad del 99.9% al eliminar el punto único de falla en la base de datos. | Costo adicional de infraestructura por servidores de respaldo en standby inactivos para escrituras directas. |
+| **Opción B: Redundancia Activa Multimaestro Sin Orquestación (RECHAZADO)** | Clúster de base de datos con múltiples nodos de escritura activos de forma simultánea. | • Aprovechamiento al 100% de la capacidad de cómputo de todos los nodos de la BD en todo momento. | **Riesgo de Corrupción de Datos**: Alta complejidad y colisiones/conflictos en transacciones concurrentes de itinerarios. |
+| **Opción C: Servidor Único Sin Replicación (RECHAZADO)** | Servidor de base de datos único de gran capacidad (Scale-Up) sin nodos de respaldo ni réplica. | • Simplicidad total de administración sin entornos ni sincronizaciones distribuidas. | **Violación estricta de `QA-05` y `QA-06`**: Cualquier fallo de hardware provoca caídas prolongadas (Downtime) y pérdida irrecuperable de transacciones. |
 
-**Justificación de la Selección:**  
-Se prioriza y selecciona la **Opción A**. La redundancia pasiva guiada por Patroni permite lograr la conmutación automática en menos de $30\text{ segundos}$ sin arriesgar la integridad de los datos transaccionales (**QA-06**), asegurando el $99.9\%$ de uptime anual (**QA-05**). La colocación de un CDN en la capa de borde asegura que la carga inicial en dispositivos móviles no supere los $1.4\text{ segundos}$ (**QA-03**), mientras que el Hash Sharding por `usuario_id` distribuye equilibradamente la carga de escrituras para los $15\text{ millones}$ de cuentas (**CON-01**, **QA-08**).
+**Justificación de la Decisión 1 (Fondo para ADR-01 / Iteración 3):**
+Se selecciona la **Opción A**. La redundancia pasiva guiada por Patroni permite lograr la conmutación automática en menos de 30 segundos sin arriesgar la integridad de los datos transaccionales (`QA-06`), asegurando el 99.9% de uptime anual (`QA-05`).
 
+---
+
+####  Decisión 2: Rendimiento Móvil y Distribución en la Capa de Borde (`QA-03`)
+* **Drivers Atendidos**: `QA-03` (Rendimiento Móvil con First Contentful Paint FCP ≤ 1.4 s).
+* **Módulo / Componente Involucrado**: Capa de Borde (CDN Cloudflare) + Balanceador ALB.
+
+##### Tabla 3.4.1b: Evaluación de Alternativas para Rendimiento Móvil Borde
+
+| Concepto / Táctica Evaluada | Descripción Estructural | Ventajas respecto a los Drivers | Desventajas respecto a los Drivers |
+| :--- | :--- | :--- | :--- |
+| **Opción A: Capa de Borde con CDN Cloudflare (SELECCIONADO)** | Almacenamiento en caché de activos estáticos y terminación TLS en la red de borde (Edge Layer) cercana al usuario final. | ✓ **Rendimiento Móvil (`QA-03`)**: FCP ≤ 1.4 s gracias al almacenamiento en caché y descarga acelerada en la capa de borde.<br>✓ **Reducción de Carga al Origen**: Absorbe el tráfico de activos estáticos sin saturar los servidores backend. | Costo del servicio de CDN y necesidad de gestionar políticas de invalidación de caché. |
+| **Opción B: Servidor de Origen Directo sin CDN (RECHAZADO)** | Entrega de activos estáticos y respuestas desde los servidores de aplicación de origen tras el balanceador de carga (ALB). | • Menor complejidad de integración y eliminación de intermediarios en la red. | **Incapaz de cumplir `QA-03`**: Servir activos estáticos directamente desde el origen genera latencia de red elevada en dispositivos móviles (FCP > 1.4 s). |
+| **Opción C: Descarga Local de Activos en Dispositivo Móvil (RECHAZADO)** | Empaquetar la totalidad de recursos e imágenes dentro de la aplicación móvil instalada. | • Elimina peticiones de red para recursos gráficos estáticos de la interfaz. | Incrementa drásticamente el tamaño del instalador de la app y dificulta la actualización dinámica de contenido. |
+
+**Justificación de la Decisión 2 (Fondo para ADR-02 / Iteración 3):**
+Se selecciona la **Opción A**. La colocación de una CDN en la capa de borde asegura que la carga inicial en dispositivos móviles no supere los 1.4 segundos (`QA-03`), reduciendo además la sobrecarga en la infraestructura principal.
+
+---
+
+####  Decisión 3: Escalabilidad de Almacenamiento y Cuentas (`CON-01` y `QA-08`)
+* **Drivers Atendidos**: `CON-01` (Fragmentación por hash en PostgreSQL), `QA-08` (Escalabilidad para 15M de cuentas y picos de tráfico de 10x).
+* **Módulo / Componente Involucrado**: Nodos Backend Stateless + Clúster Redis + Sharded PostgreSQL (`usuario_id`).
+
+##### Tabla 3.4.1c: Evaluación de Alternativas para Escalabilidad de Almacenamiento y Cuentas
+
+| Concepto / Táctica Evaluada | Descripción Estructural | Ventajas respecto a los Drivers | Desventajas respecto a los Drivers |
+| :--- | :--- | :--- | :--- |
+| **Opción A: Hash Sharding por `usuario_id` + Nodos Backend Stateless (SELECCIONADO)** | Particionado horizontal por hash de la base de datos PostgreSQL en la clave `usuario_id`, combinado con nodos de aplicación sin estado detrás de ALB. | ✓ **Escalabilidad de Cuentas (`CON-01`, `QA-08`)**: Distribución uniforme de escrituras e índices para 15M de cuentas.<br>✓ **Soporte a Picos de Carga (`QA-08`)**: Permite escalar horizontalmente los nodos de backend sin estado apoyándose en Redis. | Complejidad en la ejecución de consultas globales cruzadas que no incluyen la clave de partición (*shard key*). |
+| **Opción B: Escalado Vertical (Scale-Up) de Servidor Único de Base de Datos (RECHAZADO)** | Aumentar capacidad de hardware (CPU/RAM/NVMe) en un único nodo de datos sin particionar. | • Operación simple que no requiere definir esquemas de particionado ni resolver consultas distribuidas. | **Inviable para `CON-01` y `QA-08`**: Alcanza rápidamente un techo físico de hardware y genera cuellos de botella en picos de tráfico de 10x. |
+| **Opción C: Particionado Vertical por Tablas o Módulos (RECHAZADO)** | Mover tablas completas (ej. todas las cuentas a un servidor, todos los itinerarios a otro). | • Aísla módulos enteros en servidores separados. | Provoca desbalance severo si un módulo (ej. itinerarios) concentra el 90% del volumen de almacenamiento y escrituras. |
+
+**Justificación de la Decisión 3 (Fondo para ADR-03 / Iteración 3):**
+Se selecciona la **Opción A**. El Hash Sharding por `usuario_id` distribuye equilibradamente la carga de escrituras para los 15 millones de cuentas (`CON-01`, `QA-08`), asegurando que el sistema pueda absorber picos de tráfico de 10x sin degradar el almacenamiento.
 ---
 
 ## Paso 5: Instanciar Elementos, Asignar Responsabilidades y Definir Interfaces

@@ -1,4 +1,10 @@
-#  ADR-3: Conmutación Automática por Falla y Alta Disponibilidad con Patroni Orchestrator
+
+
+#ADR-3
+
+---
+
+#  ADR-3.1: Conmutación Automática por Falla y Alta Disponibilidad con Patroni Orchestrator
 
 * **Estatus**: **Aceptado (Accepted)**
 * **Origen de Decisión**: Iteración 3 
@@ -64,7 +70,7 @@ La combinación de replicación semi-síncrona nativa de PostgreSQL supervisada 
 
 ---
 
-#  ADR-3.1: Distribución en la Capa de Borde con CDN Cloudflare para Rendimiento Móvil
+#  ADR-3.2: Distribución en la Capa de Borde con CDN Cloudflare para Rendimiento Móvil
 
 * **Estatus**: **Aceptado (Accepted)**
 * **Origen de Decisión**: Iteración 3 
@@ -127,7 +133,7 @@ Utilizar una red de distribución de contenido (CDN) en la capa de borde es la �
 
 ---
 
-#  ADR-3.2: Escalabilidad Horizontal y Hash Sharding en PostgreSQL por `usuario_id`
+#  ADR-3.3: Escalabilidad Horizontal y Hash Sharding en PostgreSQL por `usuario_id`
 
 * **Estatus**: **Aceptado (Accepted)**
 * **Fecha**: 2026-10-28

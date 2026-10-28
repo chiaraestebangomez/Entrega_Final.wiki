@@ -248,6 +248,12 @@ sequenceDiagram
 
 ---
 
+#  ADR-4: Autenticación Stateless con JWT de Vida Corta y Refresh Token en Redis
+*  ADR-4.1: Gobernanza de Contratos de API Spec-Driven con OpenAPI v3 y AsyncAPI v2
+https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion-4/_edit
+
+---
+
 ## Paso 7: Evaluar el Diseño y Analizar el Tablero Design Kanban 
 
 | Driver | Estado | Análisis de Cobertura en Iteración 4 |

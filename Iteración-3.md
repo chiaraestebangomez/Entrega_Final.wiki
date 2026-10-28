@@ -65,6 +65,7 @@ Se selecciona la **Opción A**. La colocación de una CDN en la capa de borde as
 
 **Justificación de la Decisión 3 (Fondo para ADR-03 / Iteración 3):**
 Se selecciona la **Opción A**. El Hash Sharding por `usuario_id` distribuye equilibradamente la carga de escrituras para los 15 millones de cuentas (`CON-01`, `QA-08`), asegurando que el sistema pueda absorber picos de tráfico de 10x sin degradar el almacenamiento.
+
 ---
 
 ## Paso 5: Instanciar Elementos, Asignar Responsabilidades y Definir Interfaces

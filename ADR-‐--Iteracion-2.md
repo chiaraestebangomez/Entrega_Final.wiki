@@ -62,6 +62,8 @@ El desacoplamiento asincrónico es la única estrategia que satisface simultáne
   * *Mitigación*: Se implementa un estado intermedio en la interfaz de usuario (*"Procesando reserva recibida..."*) para informar al viajero mientras la tarea concluye en la cola.
 
 
+---
+
 #  ADR-03: Integración Resiliente con Proveedores Externos mediante Adaptadores y Circuit Breaker
 
 * **Estatus**: **Aceptado (Accepted)**
@@ -125,6 +127,7 @@ El patrón Adaptador aísla completamente al dominio de Trotamundos de las varia
 * **Consecuencia Negativa (Complejidad de Interfaces)**: Aumento inicial en la cantidad de componentes y contratos a mantener dentro del módulo `AdaptersProvider`.
   * *Mitigación*: Uso de anotaciones y librerías estándar de resiliencia probadas en la industria (ej. Resilience4j / Polly) integradas mediante la interfaz `ITransportAdapter`.
 
+---
 
 #  ADR-04: Segregación de Carga Analítica sobre Réplica de Lectura Dedicada `DB_OLAP`
 

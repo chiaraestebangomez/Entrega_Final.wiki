@@ -16,7 +16,7 @@
 
 ---
 
-#### 📌 Decisión 1: Ingesta Asincrónica y Latencia Web (`QA-01` y `QA-02`)
+####  Decisión 1: Ingesta Asincrónica y Latencia Web (`QA-01` y `QA-02`)
 * **Drivers Atendidos**: `QA-01` (Frescura e ingesta de reservas en ≤ 5 min), `QA-02` (Latencia de consulta web < 800 ms), `US-04..06`.
 * **Módulo Involucrado**: `WorkerIngestion`.
 
@@ -33,7 +33,7 @@ Se selecciona la **Opción A**. El desacoplamiento asincrónico es indispensable
 
 ---
 
-#### 📌 Decisión 2: Resiliencia y Extensibilidad con Proveedores Externos (`QA-07` y `QA-20`)
+####  Decisión 2: Resiliencia y Extensibilidad con Proveedores Externos (`QA-07` y `QA-20`)
 * **Drivers Atendidos**: `QA-07` (Resiliencia ante caídas de terceros con Circuit Breaker), `QA-20` (Extensibilidad para incorporar nuevos transportes en ≤ 10 d-p), `US-11/12`.
 * **Módulo Involucrado**: `AdaptersProvider`.
 
@@ -50,7 +50,7 @@ Se selecciona la **Opción A**. La utilización del patrón Adaptador aísla al 
 
 ---
 
-#### 📌 Decisión 3: Aislamiento de Carga Analítica (`QA-04`)
+####  Decisión 3: Aislamiento de Carga Analítica (`QA-04`)
 * **Drivers Atendidos**: `QA-04` (Aislamiento analítico con degradación sobre el motor OLTP ≤ 5%), `US-30/31`.
 * **Módulo e Infraestructura Involucrados**: `AnalyticsModule` y Réplica `DB_OLAP`.
 
@@ -64,7 +64,6 @@ Se selecciona la **Opción A**. La utilización del patrón Adaptador aísla al 
 
 **Justificación de la Decisión 3 (Fondo para ADR-03):**
 Se selecciona la **Opción A**. La réplica analítica `DB_OLAP` previene la degradación del motor transaccional `DB_OLTP` (≤ 5%), garantizando la disponibilidad para los viajeros activos mientras las agencias procesan reportes masivos (`QA-04`).
-
 ---
 
 ## Paso 5: Instanciar Elementos, Asignar Responsabilidades y Definir Interfaces

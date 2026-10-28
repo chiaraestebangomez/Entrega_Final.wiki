@@ -12,18 +12,58 @@
 
 ---
 
-## Paso 4: Elegir Conceptos de Diseño — Evaluación de Alternativas
+### Paso 4: Elegir Conceptos de Diseño — Evaluación de Alternativas por Decisión / Atributo de Calidad
 
-### Tabla 2.4.1: Evaluación de Conceptos de Diseño Internos
+---
+
+#### 📌 Decisión 1: Ingesta Asincrónica y Latencia Web (`QA-01` y `QA-02`)
+* **Drivers Atendidos**: `QA-01` (Frescura e ingesta de reservas en ≤ 5 min), `QA-02` (Latencia de consulta web < 800 ms), `US-04..06`.
+* **Módulo Involucrado**: `WorkerIngestion`.
+
+##### Tabla 2.4.1a: Evaluación de Alternativas para Ingesta y Latencia Web
 
 | Concepto / Táctica Evaluada | Descripción Estructural | Ventajas respecto a los Drivers | Desventajas respecto a los Drivers |
 | :--- | :--- | :--- | :--- |
-| **Opción A: Procesamiento Asincrónico por Colas en Memoria + Pattern Adapter + Read Replica (SELECCIONADO)** | Ingesta desacoplada por hilos secundarios de cola en memoria (`WorkerIngestion`), aislamiento de APIs externas mediante adaptadores fuertemente tipados con Circuit Breaker (`AdaptersProvider`), y segregación de consultas analíticas pesadas sobre una réplica de lectura `DB_OLAP`. | ✓ **Garantía de Latencia Web (QA-02):** Respuesta web en $< 800\text{ ms}$ al no bloquear el hilo HTTP.<br/>✓ **Ingesta en Tiempo (QA-01):** Procesamiento asincrónico dentro de los $5\text{ min}$.<br/>✓ **Extensibilidad (QA-20):** Incorporación de un nuevo transporte en $10\text{ d-p}$ mediante la interfaz `ITransportAdapter`.<br/>✓ **Resiliencia (QA-07):** El cortocircuito interrumpe llamadas salientes ante caídas externas.<br/>✓ **Aislamiento Analítico (QA-04):** Degradación del motor OLTP $\le 5\%$. | Consistencia eventual temporal en la interfaz durante la ventana de ingesta ($5\text{ min}$). Requiere mantenimiento de réplicas de datos. |
-| **Opción B: Procesamiento Sincrónico Directo sobre BD Única (RECHAZADO)** | Recepción HTTP que invoca directamente a la API de correo y proveedores en tiempo de petición, realizando consultas de reportes directamente sobre la base de datos OLTP. | - Implementación sencilla sin hilos secundarios ni infraestructura de replicación. | **Inviable para QA-02:** La petición HTTP se congela esperando la respuesta de terceros ($>800\text{ ms}$). Las consultas de analítica bloquean las tablas de los viajeros activos, violando **QA-04**. |
-| **Opción C: Ingesta Batch Nocturna con Modificación Directa de Código (RECHAZADO)** | Procesamiento en diferido una vez al día de todos los correos e integración de nuevos proveedores modificando directamente la lógica del módulo principal. | - Cero sobrecarga de red durante el día. | **Violación estricta de QA-01** (las reservas tardan horas en aparecer) y de **QA-20** (requiere refactorización completa del núcleo). |
+| **Opción A: Procesamiento Asincrónico por Colas en Memoria (SELECCIONADO)** | Ingesta desacoplada mediante hilos secundarios y colas en memoria (`WorkerIngestion`). Responde HTTP `200 OK` de inmediato al servidor de correo y procesa la reserva en segundo plano. | ✓ **Garantía de Latencia Web (`QA-02`)**: Respuesta web < 800 ms al no bloquear el hilo HTTP principal.<br>✓ **Ingesta en Tiempo (`QA-01`)**: Procesamiento asincrónico completado dentro de los 5 min. | Consistencia eventual temporal en la interfaz durante la ventana de ingesta (5 min). |
+| **Opción B: Procesamiento Sincrónico Directo (RECHAZADO)** | Recepción HTTP que invoca de forma bloqueante a la API de correo en tiempo real durante la petición del usuario. | • Implementación sencilla sin hilos secundarios ni infraestructura de colas en memoria. | **Inviable para `QA-02`**: La petición HTTP se congela esperando la respuesta del servidor externo (> 800 ms). |
+| **Opción C: Ingesta Batch Nocturna (RECHAZADO)** | Procesamiento diferido en lote una vez al día de todos los correos acumulados. | • Cero sobrecarga de procesamiento en cola durante el horario pico del día. | **Violación estricta de `QA-01`**: Las reservas tardan horas en reflejarse en el itinerario del usuario. |
 
-**Justificación de la Selección:**  
-Se prioriza y selecciona la **Opción A**. El desacoplamiento asincrónico es indispensable para responder al usuario web en menos de $800\text{ ms}$ (**QA-02**) mientras los workers procesan los comprobantes en segundo plano dentro de los $5\text{ minutos}$ exigidos (**QA-01**). La utilización del patrón Adaptador aísla al sistema de cambios en las APIs externas y permite sumar nuevos transportes en menos de $10\text{ días-persona}$ (**QA-20**), mientras que el Circuit Breaker evita que fallas de terceros afecten la disponibilidad del servicio (**QA-07**). Por último, la réplica analítica previene la degradación del motor transaccional (**QA-04**).
+**Justificación de la Decisión 1 (Fondo para ADR-01):**
+Se selecciona la **Opción A**. El desacoplamiento asincrónico es indispensable para responder al usuario web en menos de 800 ms (`QA-02`) mientras los *workers* procesan los comprobantes en segundo plano dentro de los 5 minutos exigidos (`QA-01`).
+
+---
+
+#### 📌 Decisión 2: Resiliencia y Extensibilidad con Proveedores Externos (`QA-07` y `QA-20`)
+* **Drivers Atendidos**: `QA-07` (Resiliencia ante caídas de terceros con Circuit Breaker), `QA-20` (Extensibilidad para incorporar nuevos transportes en ≤ 10 d-p), `US-11/12`.
+* **Módulo Involucrado**: `AdaptersProvider`.
+
+##### Tabla 2.4.1b: Evaluación de Alternativas para Integración y Resiliencia
+
+| Concepto / Táctica Evaluada | Descripción Estructural | Ventajas respecto a los Drivers | Desventajas respecto a los Drivers |
+| :--- | :--- | :--- | :--- |
+| **Opción A: Patrón Adaptador (`ITransportAdapter`) + `Circuit Breaker` (SELECCIONADO)** | Aislamiento de APIs externas mediante adaptadores fuertemente tipados (`AdaptersProvider`), protegidos por cortacircuitos y reintentos. | ✓ **Extensibilidad (`QA-20`)**: Incorporación de un nuevo transporte en ≤ 10 d-p mediante la interfaz `ITransportAdapter`.<br>✓ **Resiliencia (`QA-07`)**: El cortacircuito interrumpe llamadas salientes ante caídas de terceros y responde con datos en caché. | Requiere definir interfaces estrictas y gestionar los estados del cortacircuito (*Open*, *Closed*, *Half-Open*). |
+| **Opción B: Integración Sincrónica Directa Punto a Punto (RECHAZADO)** | Invocación directa desde el módulo principal a las APIs externas sin capa de adaptación ni protección ante fallas. | • Menor cantidad de clases e interfaces intermedias en el código. | Las caídas de proveedores bloquean el sistema transaccional y agotan los hilos de ejecución (`QA-07`). |
+| **Opción C: Modificación Directa de Lógica Core por Proveedor (RECHAZADO)** | Integrar cada nuevo proveedor modificando directamente el código fuente y la lógica interna del módulo de itinerarios. | • Evita definir interfaces genéricas o patrones de diseño adicionales. | **Violación estricta de `QA-20`**: Modificar el núcleo requiere refactorización completa e incrementa el tiempo de desarrollo (> 10 d-p). |
+
+**Justificación de la Decisión 2 (Fondo para ADR-02):**
+Se selecciona la **Opción A**. La utilización del patrón Adaptador aísla al sistema de cambios en las APIs externas y permite sumar nuevos transportes en menos de 10 días-persona (`QA-20`), mientras que el *Circuit Breaker* evita que fallas de terceros afecten la disponibilidad del servicio (`QA-07`).
+
+---
+
+#### 📌 Decisión 3: Aislamiento de Carga Analítica (`QA-04`)
+* **Drivers Atendidos**: `QA-04` (Aislamiento analítico con degradación sobre el motor OLTP ≤ 5%), `US-30/31`.
+* **Módulo e Infraestructura Involucrados**: `AnalyticsModule` y Réplica `DB_OLAP`.
+
+##### Tabla 2.4.1c: Evaluación de Alternativas para Aislamiento Analítico
+
+| Concepto / Táctica Evaluada | Descripción Estructural | Ventajas respecto a los Drivers | Desventajas respecto a los Drivers |
+| :--- | :--- | :--- | :--- |
+| **Opción A: Segregación Analítica sobre Réplica de Lectura `DB_OLAP` (SELECCIONADO)** | Redirección de consultas analíticas pesadas del módulo `AnalyticsModule` hacia una réplica de lectura dedicada desnormalizada (`DB_OLAP`). | ✓ **Aislamiento Analítico (`QA-04`)**: Degradación del motor transaccional `DB_OLTP` ≤ 5% durante la generación de reportes para agencias. | Requiere infraestructura adicional y mantenimiento para la replicación asíncrona de datos. |
+| **Opción B: Consultas Analíticas Directas sobre Base de Datos Única OLTP (RECHAZADO)** | Ejecución de reportes masivos y agregaciones complejas directamente sobre las tablas de la base de datos principal transaccional. | • Implementación sencilla sin necesidad de réplicas de lectura ni infraestructura de sincronización. | **Inviable para `QA-04`**: Las consultas pesadas de analítica bloquean las tablas de los viajeros activos, degradando la BD principal (> 5%). |
+| **Opción C: Extracción Manual de Archivos Planos (RECHAZADO)** | Exportación periódica de datos a archivos planos para su posterior análisis en herramientas externas. | • Cero sobrecarga directa en la base de datos durante el horario de operación. | No satisface la disponibilidad de reportes en tiempo casi real requerida por el módulo corporativo de agencias. |
+
+**Justificación de la Decisión 3 (Fondo para ADR-03):**
+Se selecciona la **Opción A**. La réplica analítica `DB_OLAP` previene la degradación del motor transaccional `DB_OLTP` (≤ 5%), garantizando la disponibilidad para los viajeros activos mientras las agencias procesan reportes masivos (`QA-04`).
 
 ---
 

@@ -273,9 +273,10 @@ sequenceDiagram
 
 ---
 
-##  ADR-3: Conmutación Automática por Falla y Alta Disponibilidad con Patroni Orchestrator
-*   ADR-3.1: Distribución en la Capa de Borde con CDN Cloudflare para Rendimiento Móvil
-*   ADR-3.2: Escalabilidad Horizontal y Hash Sharding en PostgreSQL por `usuario_id`
+##  ADR-3: 
+*   ADR-3.1: Conmutación Automática por Falla y Alta Disponibilidad con Patroni Orchestrator
+*   ADR-3.2: Distribución en la Capa de Borde con CDN Cloudflare para Rendimiento Móvil
+*   ADR-3.3: Escalabilidad Horizontal y Hash Sharding en PostgreSQL por `usuario_id`
 
 https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion-3/_edit
 

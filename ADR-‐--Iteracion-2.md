@@ -1,4 +1,4 @@
-#  ADR-02: Ingesta Asincrónica por Colas en Memoria para Procesamiento de Reservas
+#  ADR-2: Ingesta Asincrónica por Colas en Memoria para Procesamiento de Reservas
 
 * **Estatus**: **Aceptado (Accepted)**
 * **Origen de Decisión**: Iteración 2 
@@ -64,7 +64,7 @@ El desacoplamiento asincrónico es la única estrategia que satisface simultáne
 
 ---
 
-#  ADR-03: Integración Resiliente con Proveedores Externos mediante Adaptadores y Circuit Breaker
+#  ADR-2.1: Integración Resiliente con Proveedores Externos mediante Adaptadores y Circuit Breaker
 
 * **Estatus**: **Aceptado (Accepted)**
 * **Origen de Decisión**: Iteración 2 
@@ -129,7 +129,7 @@ El patrón Adaptador aísla completamente al dominio de Trotamundos de las varia
 
 ---
 
-#  ADR-04: Segregación de Carga Analítica sobre Réplica de Lectura Dedicada `DB_OLAP`
+#  ADR-2.2: Segregación de Carga Analítica sobre Réplica de Lectura Dedicada `DB_OLAP`
 
 * **Estatus**: **Aceptado (Accepted)**
 

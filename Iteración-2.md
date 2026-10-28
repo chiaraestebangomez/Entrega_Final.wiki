@@ -281,6 +281,16 @@ sequenceDiagram
 
 ---
 
+#  ADR-2: Ingesta Asincrónica por Colas en Memoria para Procesamiento de Reservas
+
+#  ADR-2.1: Integración Resiliente con Proveedores Externos mediante Adaptadores y Circuit Breaker
+
+#  ADR-2.2: Segregación de Carga Analítica sobre Réplica de Lectura Dedicada `DB_OLAP`
+
+https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90--Iteracion-2
+
+---
+
 ## Paso 7: Evaluar el Diseño y Analizar el Tablero Design Kanban
 
 | Driver | Estado | Análisis de Cobertura en Iteración 2  |

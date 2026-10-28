@@ -1,4 +1,8 @@
-#  ADR-4: Autenticación Stateless con JWT de Vida Corta y Refresh Token en Redis
+# ADR-4
+
+---
+
+#  ADR-4.1: Autenticación Stateless con JWT de Vida Corta y Refresh Token en Redis
 
 * **Estatus**: **Aceptado (Accepted)**
 * **Origen de Decisión**: Iteración 4 
@@ -68,7 +72,7 @@ La validación asimétrica local del token JWT en la capa de entrada (`JwtAuthFi
 
 ---
 
-#  ADR-4.1: Gobernanza de Contratos de API Spec-Driven con OpenAPI v3 y AsyncAPI v2
+#  ADR-4.2: Gobernanza de Contratos de API Spec-Driven con OpenAPI v3 y AsyncAPI v2
 
 * **Estatus**: **Aceptado (Accepted)**
 * **Origen de Decisión**: Iteración 4 

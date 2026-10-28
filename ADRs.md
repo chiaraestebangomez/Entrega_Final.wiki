@@ -1,10 +1,7 @@
 # 📝 ADR-01: Selección del Estilo Arquitectónico Base (Monolito Modular)
 
 * **Estatus**: **Aceptado (Accepted)**
-* **Fecha**: 2026-10-28
-* **Decisores**: Equipo de Arquitectura de Software
-* **Origen de Decisión**: Iteración 1 — Paso 4 (Tabla 1.4.1: Evaluación de Estilos Arquitectónicos Base)
-
+* **Origen de Decisión**: Iteración 1
 ---
 
 ### 1. Contexto y Planteamiento del Problema (*Context & Problem Statement*)
@@ -27,13 +24,13 @@ El sistema debe ofrecer servicio tanto para navegadores **Web** como para **apli
 #### **Opción A: Monolito Modular (SELECCIONADO)**
 Sistema empaquetado y desplegado como un **único ejecutable o contenedor**, pero organizado internamente en capas estipuladas y módulos fuertemente encapsulados y desacoplados por subdominio (`AuthModule`, `ItineraryModule`, `WorkerIngestion`, `AdaptersProvider`, `AnalyticsModule`).
 * **Ventajas (Pros)**:
-  * ✓ **Máxima velocidad de desarrollo y despliegue inicial**: Minimiza la complejidad técnica y evita la sobrecarga de infraestructura distribuida (`CON-03`).
-  * ✓ **Mantenibilidad y modularidad**: Aislamiento claro de código entre subdominios.
-  * ✓ **Base de código unificada**: Facilidad para realizar pruebas globales e integración continua.
-  * ✓ **Evolucionabilidad**: Permite extraer módulos específicos a microservicios independientes en el futuro mediante el patrón Higuera Estranguladora (*Strangler Fig*).
+  *  **Máxima velocidad de desarrollo y despliegue inicial**: Minimiza la complejidad técnica y evita la sobrecarga de infraestructura distribuida (`CON-03`).
+  *  **Mantenibilidad y modularidad**: Aislamiento claro de código entre subdominios.
+  *  **Base de código unificada**: Facilidad para realizar pruebas globales e integración continua.
+  *  **Evolucionabilidad**: Permite extraer módulos específicos a microservicios independientes en el futuro mediante el patrón Higuera Estranguladora (*Strangler Fig*).
 * **Desventajas (Contras)**:
-  * ❌ **Escalamiento Global**: Para escalar un componente individual se debe replicar toda la unidad ejecutable.
-  * ❌ Requiere estricta disciplina en el código para no violar los límites entre módulos.
+  *  **Escalamiento Global**: Para escalar un componente individual se debe replicar toda la unidad ejecutable.
+  *  Requiere estricta disciplina en el código para no violar los límites entre módulos.
 
 #### **Opción B: Microservicios con Arquitectura Orientada a Eventos / EDA (RECHAZADO)**
 Descomposición prematura en múltiples servicios autónomos con bases de datos independientes por servicio, comunicados de forma asincrónica mediante un bus de eventos (ej. Kafka).
@@ -41,8 +38,8 @@ Descomposición prematura en múltiples servicios autónomos con bases de datos 
   * • Escalabilidad elástica e independiente por servicio ante picos de carga.
   * • Aislamiento total de fallas entre servicios en tiempo de ejecución (`QAS-04`, `QAS-05`).
 * **Desventajas (Contras)**:
-  * ❌ **Alta complejidad técnica y operativa**: Requiere orquestadores, trazabilidad distribuida y gestión de consistencia eventual (`CON-03`).
-  * ❌ En etapas iniciales de un proyecto, reduce drásticamente la productividad del equipo sin ofrecer retorno de inversión inmediato.
+  *  **Alta complejidad técnica y operativa**: Requiere orquestadores, trazabilidad distribuida y gestión de consistencia eventual (`CON-03`).
+  *  En etapas iniciales de un proyecto, reduce drásticamente la productividad del equipo sin ofrecer retorno de inversión inmediato.
 
 #### **Opción C: Arquitectura Orientada a Servicios / SOA Tradicional con ESB (RECHAZADO)**
 Servicios corporativos desacoplados cuyas interacciones y transformaciones de datos son orquestadas centralmente por un Bus de Servicios Empresariales (ESB).
@@ -50,8 +47,8 @@ Servicios corporativos desacoplados cuyas interacciones y transformaciones de da
   * • Simplifica la transformación y ruteo de formatos heterogéneos de correos y proveedores externos.
   * • Gobierno centralizado de integraciones.
 * **Desventajas (Contras)**:
-  * ❌ El ESB representa un **punto único de falla** y un cuello de botella que perjudica la disponibilidad (`QAS-05`).
-  * ❌ Alto acoplamiento en el bus de integración y elevada complejidad de mantenimiento.
+  *  El ESB representa un **punto único de falla** y un cuello de botella que perjudica la disponibilidad (`QAS-05`).
+  *  Alto acoplamiento en el bus de integración y elevada complejidad de mantenimiento.
 
 ---
 

@@ -288,7 +288,8 @@ graph TB
 ```
 ---
 
-## ADR-01: Selección del Estilo Arquitectónico Base (Monolito Modular)
+## ADR-1
+* ADR-1: Selección del Estilo Arquitectónico Base (Monolito Modular)
 
 https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion-1
 

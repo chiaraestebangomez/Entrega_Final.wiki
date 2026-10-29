@@ -6,8 +6,8 @@
     - **US-01..03:** Registro, inicio de sesión y aislamiento seguro de cuentas de viajeros.
     - **US-04..06:** Ingesta e importación de reservas desde correos electrónicos.
     - **US-11/12:** Sincronización e integración con APIs externas de proveedores (aerolíneas, hoteles, transporte).
-    - **US-16/17:** Gestión y visualización del itinerario unificado del viajero.
-    - **US-30/31:** Módulo de reportes y analítica de reservas para agencias de viajes.
+    - **US-16/17:** Gestión de reservas del viajero.
+    - **US-30/31:** Módulo de reportes y analítica de reservas para equipos de datos.
   - **Escenarios de Atributos de Calidad Primarios:**
     - **QA-01 (Performance):** Frescura de reservas reflejadas en itinerario.
     - **QA-02 (Performance):** Consulta de panel de itinerario en navegador web.
@@ -16,9 +16,9 @@
     - **QA-05 (Disponibildad):** SLA de servicio continuo.
     - **QA-06 (Disponibildad):** Conmutación por falla (Failover).
     - **QA-07 (Disponibildad):** Tolerancia a caídas de APIs externas sin interrupción del núcleo.
-    - **QA-15 (Seguridad):** Validación de credenciales y tokens JWT.
+    - **QA-15 (Seguridad):** Aislamiento de los datos del usuario
     - **QA-20 (Modificabilidad):** Incorporación de un nuevo medio de transporte.
-    - **QA-22 (Modificabilidad):** Liberación en producción.
+    - **QA-22 (Modificabilidad):** Incorporación de operación internacional y multirregión.
   - **Restricciones Técnicas:**
     - **CON-01:** Manejo de cuotas (Rate Limiting) y API Key para 15 millones de cuentas.
     - **CON-02:** Heterogeneidad de Fuentes de Información.

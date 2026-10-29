@@ -60,11 +60,13 @@ Utility
 │   │   └── QA-20: Equipo de desarrollo/negocio solicita soportar nuevo medio de transporte; modelo de reservas y conectores agregan el nuevo tipo vía interfaz estándar con 0 modificaciones al núcleo y esfuerzo ≤ 10 días-persona. (M, L)
 │   └── Trazabilidad de Decisiones de Diseño
 │       └── QA-21: Evaluador o desarrollador revisa/modifica una decisión de diseño; rastrea el 100 % de las decisiones arquitectónicas desde su ADR vinculado hasta el componente y contrato que la implementan. (M, L)
+    └── Localización y Despliegue Multi-Región
+        └── QA-22: Equipo de operaciones habilita el servicio en una nueva región o idioma; despliega la región con sus datos e incorpora el idioma con 0 cambios en la lógica de negocio en ≤ 1 sprint. (M, M)
+
+
 │
 └── Usabilidad
     ├── Contextualización por Servicios de Ubicación
-    │   └── QA-22: Viajero en la app móvil abre viaje en curso con GPS activo; app ofrece info contextual en ≤ 2 s tras obtener la ubicación, manteniendo el 100 % de las demás funciones disponibles si el usuario no otorga permiso. (L, L)
-    └── Localización y Despliegue Multi-Región
-        └── QA-23: Equipo de operaciones habilita el servicio en una nueva región o idioma; despliega la región con sus datos e incorpora el idioma con 0 cambios en la lógica de negocio en ≤ 1 sprint. (M, M)
+    │   └── QA-23: Viajero en la app móvil abre viaje en curso con GPS activo; app ofrece info contextual en ≤ 2 s tras obtener la ubicación, manteniendo el 100 % de las demás funciones disponibles si el usuario no otorga permiso. (L, L)
 
 

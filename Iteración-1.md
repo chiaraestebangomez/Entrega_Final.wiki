@@ -16,9 +16,10 @@
     - **QA-05 (Disponibilidad):** SLA de servicio continuo.
     - **QA-06 (Disponibilidad):** Conmutación por falla (Failover).
     - **QA-07 (Disponibilidad):** Tolerancia a caídas de APIs externas sin interrupción del núcleo.
+    - **QA-08 (Escalabilidad):** Escalado horizontal de las instancias del backend.
     - **QA-15 (Seguridad):** Aislamiento de los datos del usuario
     - **QA-20 (Modificabilidad):** Incorporación de un nuevo medio de transporte.
-    - **QA-22 (Modificabilidad):** Incorporación de operación internacional y multirregión.
+
   - **Restricciones Técnicas:**
     - **CON-01:** Manejo de cuotas (Rate Limiting) y API Key para 15 millones de cuentas.
     - **CON-02:** Heterogeneidad de Fuentes de Información.

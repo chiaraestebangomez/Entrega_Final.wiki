@@ -2,7 +2,7 @@
 
 - **Objetivo de la Iteración 3:** Diseñar la infraestructura física/virtual y las estrategias de almacenamiento de datos para garantizar la disponibilidad continua del servicio, la conmutación automática ante fallas de servidores y la capacidad de responder eficientemente a picos masivos de usuarios.
 - **Drivers elegidos:**
-  - **Escenarios de Atributos de Calidad Primarios:** QA-03, QA-05, QA-06, QA-08.
+  - **Escenarios de Atributos de Calidad:** QA-03, QA-05, QA-06, QA-08.
   - **Restricciones Técnicas:** CON-01.
 
 ---
@@ -45,7 +45,7 @@ Se selecciona la **Opción A**. La redundancia pasiva guiada por Patroni permite
 | **Opción B: Servidor de Origen Directo sin CDN (RECHAZADO)** | Entrega de activos estáticos y respuestas desde los servidores de aplicación de origen tras el balanceador de carga (ALB). | • Menor complejidad de integración y eliminación de intermediarios en la red. | **Incapaz de cumplir `QA-03`**: Servir activos estáticos directamente desde el origen genera latencia de red elevada en dispositivos móviles (FCP > 1.4 s). |
 | **Opción C: Descarga Local de Activos en Dispositivo Móvil (RECHAZADO)** | Empaquetar la totalidad de recursos e imágenes dentro de la aplicación móvil instalada. | • Elimina peticiones de red para recursos gráficos estáticos de la interfaz. | Incrementa drásticamente el tamaño del instalador de la app y dificulta la actualización dinámica de contenido. |
 
-**Justificación de la Decisión 2 (Fondo para ADR-02 / Iteración 3):**
+**Justificación de la Decisión 2:**
 Se selecciona la **Opción A**. La colocación de una CDN en la capa de borde asegura que la carga inicial en dispositivos móviles no supere los 1.4 segundos (`QA-03`), reduciendo además la sobrecarga en la infraestructura principal.
 
 ---
@@ -62,7 +62,7 @@ Se selecciona la **Opción A**. La colocación de una CDN en la capa de borde as
 | **Opción B: Escalado Vertical (Scale-Up) de Servidor Único de Base de Datos (RECHAZADO)** | Aumentar capacidad de hardware (CPU/RAM/NVMe) en un único nodo de datos sin particionar. | • Operación simple que no requiere definir esquemas de particionado ni resolver consultas distribuidas. | **Inviable para `CON-01` y `QA-08`**: Alcanza rápidamente un techo físico de hardware y genera cuellos de botella en picos de tráfico de 10x. |
 | **Opción C: Particionado Vertical por Tablas o Módulos (RECHAZADO)** | Mover tablas completas (ej. todas las cuentas a un servidor, todos los itinerarios a otro). | • Aísla módulos enteros en servidores separados. | Provoca desbalance severo si un módulo (ej. itinerarios) concentra el 90% del volumen de almacenamiento y escrituras. |
 
-**Justificación de la Decisión 3 (Fondo para ADR-03 / Iteración 3):**
+**Justificación de la Decisión 3:**
 Se selecciona la **Opción A**. El Hash Sharding por `usuario_id` distribuye equilibradamente la carga de escrituras para los 15 millones de cuentas (`CON-01`, `QA-08`), asegurando que el sistema pueda absorber picos de tráfico de 10x sin degradar el almacenamiento.
 
 ---
@@ -290,4 +290,4 @@ https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion
 | **QA-06 (Failover $\le 30\text{ s}$)** | Completo | Resuelto con Patroni y réplica semi-síncrona ($\text{RPO}=0$). |
 | **QA-08 (Picos $10\times$)** | Completo | Resuelto con nodos *stateless* y auto-escalado horizontal. |
 | **CON-01 (Hash Sharding)** | Completo | Resuelto particionando PostgreSQL por `usuario_id`. |
-| **QA-23 (Deployability CI/CD)** | Sin terminar | Pasa al backlog para ser resuelto en la Iteración 4. |
+| **QA-23 (Modificabilidad)** | Sin terminar | Pasa al backlog para ser resuelto en la Iteración 4. |

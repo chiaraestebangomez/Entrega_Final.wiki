@@ -15,7 +15,7 @@
 Para garantizar la continuidad operativa de la plataforma de itinerarios y reservas, se requiere definir la topología y estrategia de resiliencia del clúster de base de datos principal (`DB_OLTP`).
 
 El sistema debe cumplir con dos requisitos de disponibilidad y resiliencia sumamente exigentes:
-1. **Alta Disponibilidad Global (`QA-05`)**: Garantizar un tiempo de actividad continuo (*Uptime*) del $99.9\%$ anual sin puntos únicos de falla.
+1. **Alta Disponibilidad Global (`QA-05`)**: Garantizar un tiempo de actividad continuo sin puntos únicos de falla.
 2. **Conmutación por Falla en Tiempo Mínimo (`QA-06`)**: Ante un fallo del servidor principal de base de datos, el sistema debe realizar una conmutación automática (*Failover*) en $\le 30\text{ segundos}$ con un objetivo de punto de recuperación $\text{RPO} = 0$ (cero reservas confirmadas perdidas).
 
 ---

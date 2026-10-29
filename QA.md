@@ -213,7 +213,7 @@
 | **Entorno** | Operación normal |
 | **Artefacto** | [Supuesto] Capa de acceso a datos y APIs |
 | **Respuesta** | Rechaza el pedido por falta de autorización y lo registra |
-| **Medida de respuesta** | [Supuesto] $100\%$ de los accesos no autorizados bloqueados y auditados |
+| **Medida de respuesta** | [Supuesto] Validación de firma y revocación realizada en un tiempo ≤ 50 ms. |
 | **User Stories asociadas** | US: 02, 03 |
 
 ---

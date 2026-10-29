@@ -298,8 +298,8 @@ https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion
 ## Paso 7: Evaluar el Diseño y Analizar el Tablero Design Kanban
 |  Driver | Estado | Análisis de Cobertura en Iteración 1 |
 | :--- | :--- | :--- |
-| **CON-03 (Presupuesto/Baja Complejidad)** | Completo | Resuelto mediante la elección del Monolito Modular como estilo base. |
-| **CON-02 (Web y Móvil)** | Completo | Resuelto mediante la capa de Controllers que expone endpoints REST estandarizados. |
-| **US-01..03 (Cuentas)** | Parcial | Se asignó el módulo `AuthModule`; sus estructuras internas se refinarán. |
+| **CON-03** | Completo | Resuelto mediante la elección del Monolito Modular como estilo base. |
+| **CON-02** | Completo | Resuelto mediante la capa de Controllers que expone endpoints REST estandarizados. |
+| **US-01..03** | Parcial | Se asignó el módulo `AuthModule`; sus estructuras internas se refinarán. |
 | **US-04..06 / US-11..17 / US-30..31** | Parcial | Se identificaron los módulos responsables (`ItineraryModule`, `WorkerIngestion`, etc.). |
 | **QA-01 / QA-02 / QA-04 / QA-05** | Sin terminar | Pasan al backlog prioritario para ser abordados en las siguientes iteraciones. |

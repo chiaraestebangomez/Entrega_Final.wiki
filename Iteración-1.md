@@ -18,7 +18,7 @@
     - **QA-07 (Disponibildad):** Tolerancia a caídas de APIs externas sin interrupción del núcleo.
     - **QA-15 (Seguridad):** Validación de credenciales y tokens JWT.
     - **QA-20 (Modificabilidad):** Incorporación de un nuevo medio de transporte.
-    - **QA-23 (Desplegabilidad):** Liberación en producción.
+    - **QA-22 (Modificabilidad):** Liberación en producción.
   - **Restricciones Técnicas:**
     - **CON-01:** Manejo de cuotas (Rate Limiting) y API Key para 15 millones de cuentas.
     - **CON-02:** Heterogeneidad de Fuentes de Información.
@@ -27,13 +27,13 @@
 
 ---
 
-##  Paso 2: Establecer el Objetivo de la Iteración Seleccionando Impulsores
+##  Paso 2: Establecer el Objetivo de la Iteración Seleccionando Drivers
 
 - **Objetivo de la Iteración 1:** Definir la estructura arquitectónica de nivel superior del sistema para la plataforma Trotamundos, seleccionando una alternativa que organice el sistema en subdominios cohesivos, maximice la velocidad de desarrollo del prototipo y minimice la complejidad operativa inicial.
 - **Drivers Seleccionados:**
-  - **Restricciones Primarias:** CON-03 y CON-02.
-  - **Requerimientos Funcionales Primarios:** US-01..03, US-04..06, US-11/12, US-16/17, US-30/31.
-  - **Atributos de Calidad Guía:** QA-01, QA-02, QA-04, QA-05.
+  - **Restricciones:** CON-03 y CON-02.
+  - **Requerimientos Funcionales:** US-01..03, US-04..06, US-11/12, US-16/17, US-30/31.
+  - **Atributos de Calidad:** QA-01, QA-02, QA-04, QA-05.
 
 ---
 

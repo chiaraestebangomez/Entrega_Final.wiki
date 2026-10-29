@@ -1,4 +1,4 @@
-Este documento contiene el Árbol de Utilidad para el sistema **Trotamundos**, elaborado bajo los lineamientos del método **ATAM (Architecture Tradeoff Analysis Method)**. Su propósito es definir y priorizar los *Architectural Drivers* para guiar las iteraciones de diseño con **ADD (Architecture Data-Driven)**.
+Este documento contiene el Árbol de Utilidad para el sistema **Trotamundos**, elaborado bajo los lineamientos del método **ATAM (Architecture Tradeoff Analysis Method)**. Su propósito es definir y priorizar los *Architectural Drivers* para guiar las iteraciones de diseño con **ADD**.
 
 ---
 

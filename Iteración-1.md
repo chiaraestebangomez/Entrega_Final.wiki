@@ -72,7 +72,7 @@ Se prioriza y selecciona la **Opción A: Monolito Modular**. En las etapas inici
 | **Trabajador de Ingesta** | Módulo Lógico | Recepción y procesamiento asincrónico de correos de confirmación. | Escucha asíncrona de webhooks e hilos secundarios. |
 | **Adaptadores Proveedores** | Módulo Lógico | Abstracción de llamadas hacia APIs externas de transporte y hoteles. | Interfaz estándar. |
 | **Módulo de Analítica** | Módulo Lógico | Generación de reportes y métricas consolidando datos de reservas. | Interfaz interna Go. |
-| **Bases de Datos** | Almacenamiento | Persistencia transaccional con esquemas aislados y réplica para análisis. | Conexión JDBC / PostgreSQL Driver. |
+| **Bases de Datos** | Almacenamiento | Persistencia transaccional con esquemas aislados y réplica para análisis. | Conexión PostgreSQL Driver. |
 
 ---
 

@@ -67,7 +67,7 @@
 | **Entorno** | Operación normal |
 | **Artefacto** | Sistema completo |
 | **Respuesta** | Atiende la solicitud sin interrupción |
-| **Medida de respuesta** | $\le 5\text{ min/mes}$ de inactividad no planificada, 99,9% de actividad continua |
+| **Medida de respuesta** | ≤ 5 minutos/mes de inactividad no planificada (≈ 99,988% de disponibilidad) |
 | **User Stories asociadas** | US: 02, 19 |
 
 ---

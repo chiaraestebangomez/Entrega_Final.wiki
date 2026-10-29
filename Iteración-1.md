@@ -67,11 +67,11 @@ Se prioriza y selecciona la **Opción A: Monolito Modular**. En las etapas inici
 | :--- | :--- | :--- | :--- |
 | **Clientes Web y Móviles** | Cliente Externo | Interfaz de usuario para navegadores Web y aplicaciones móviles nativas. | REST / HTTPS hacia los controladores. |
 | **Controladores API** | Capa de Entrada | Enrutamiento de peticiones, validación de API Key y control de cuotas. | HTTP REST (OpenAPI v3) hacia clientes externos. |
-| **Módulo de Autenticación** | Módulo Lógico | Registro de usuarios, gestión de credenciales y emisión/validación de tokens JWT. | Interfaz interna Java/Go. |
-| **Módulo de Itinerarios** | Módulo Lógico | Gestión transaccional del ciclo de vida de itinerarios y reservas del viajero. | Interfaz interna Java/Go. |
+| **Módulo de Autenticación** | Módulo Lógico | Registro de usuarios, gestión de credenciales y emisión/validación de tokens JWT. | Interfaz interna Go. |
+| **Módulo de Itinerarios** | Módulo Lógico | Gestión transaccional del ciclo de vida de itinerarios y reservas del viajero. | Interfaz interna Go. |
 | **Trabajador de Ingesta** | Módulo Lógico | Recepción y procesamiento asincrónico de correos de confirmación. | Escucha asíncrona de webhooks e hilos secundarios. |
 | **Adaptadores Proveedores** | Módulo Lógico | Abstracción de llamadas hacia APIs externas de transporte y hoteles. | Interfaz estándar. |
-| **Módulo de Analítica** | Módulo Lógico | Generación de reportes y métricas consolidando datos de reservas. | Interfaz interna Java/Go. |
+| **Módulo de Analítica** | Módulo Lógico | Generación de reportes y métricas consolidando datos de reservas. | Interfaz interna Go. |
 | **Bases de Datos** | Almacenamiento | Persistencia transaccional con esquemas aislados y réplica para análisis. | Conexión JDBC / PostgreSQL Driver. |
 
 ---

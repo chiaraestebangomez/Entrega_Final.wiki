@@ -18,7 +18,7 @@
 ---
 
 ####  Decisión 1: Alta Disponibilidad y Conmutación Automática por Falla (`QA-05` y `QA-06`)
-* **Drivers Atendidos**: `QA-05` (Uptime / Disponibilidad global del 99.9%), `QA-06` (Failover automático en ≤ 30 s con RPO=0).
+* **Drivers Atendidos**: `QA-05`, `QA-06`.
 * **Módulo / Componente Involucrado**: Clúster PostgreSQL + Patroni Orchestrator + DB_OLTP Standby.
 
 ##### Tabla 3.4.1a: Evaluación de Alternativas para Disponibilidad y Failover de BD

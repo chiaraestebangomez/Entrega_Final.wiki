@@ -25,13 +25,12 @@
 
 | Concepto / Táctica Evaluada | Descripción Estructural | Ventajas respecto a los Drivers | Desventajas respecto a los Drivers |
 | :--- | :--- | :--- | :--- |
-| **Opción A: Redundancia Pasiva Warm Spare con Patroni (SELECCIONADO)** | Clúster PostgreSQL con réplica semi-síncrona (RPO=0) gestionada por el orquestador Patroni para conmutación automática. | ✓ **Failover en Tiempo (`QA-06`)**: Conmutación automática en ≤ 30 s con RPO=0 mediante replicación semi-síncrona.<br>✓ **Uptime Global (`QA-05`)**: Disponibilidad del 99.9% al eliminar el punto único de falla en la base de datos. | Costo adicional de infraestructura por servidores de respaldo en standby inactivos para escrituras directas. |
+| **Opción A: Redundancia Pasiva Warm Spare con Patroni (SELECCIONADO)** | Clúster PostgreSQL con réplica semi-síncrona (RPO=0) gestionada por el orquestador Patroni para conmutación automática. | ✓ **Failover en Tiempo (`QA-06`)**: Conmutación automática en ≤ 30 s con RPO=0 mediante replicación semi-síncrona.<br>✓ Uptime Global ( QA-05) : Disponibilidad ≤ 5 min/mes (≈ 99.988%) al eliminar el punto único de falla en la base de datos. | Costo adicional de infraestructura por servidores de respaldo en standby inactivos para escrituras directas. |
 | **Opción B: Redundancia Activa Multimaestro Sin Orquestación (RECHAZADO)** | Clúster de base de datos con múltiples nodos de escritura activos de forma simultánea. | • Aprovechamiento al 100% de la capacidad de cómputo de todos los nodos de la BD en todo momento. | **Riesgo de Corrupción de Datos**: Alta complejidad y colisiones/conflictos en transacciones concurrentes de itinerarios. |
 | **Opción C: Servidor Único Sin Replicación (RECHAZADO)** | Servidor de base de datos único de gran capacidad (Scale-Up) sin nodos de respaldo ni réplica. | • Simplicidad total de administración sin entornos ni sincronizaciones distribuidas. | **Violación estricta de `QA-05` y `QA-06`**: Cualquier fallo de hardware provoca caídas prolongadas (Downtime) y pérdida irrecuperable de transacciones. |
 
 **Justificación de la Decisión 1 (Fondo para ADR-01 / Iteración 3):**
-Se selecciona la **Opción A**. La redundancia pasiva guiada por Patroni permite lograr la conmutación automática en menos de 30 segundos sin arriesgar la integridad de los datos transaccionales (`QA-06`), asegurando el 99.9% de uptime anual (`QA-05`).
-
+Se selecciona la **Opción A**. La redundancia pasiva guiada por Patroni permite lograr la conmutación automática en menos de 30 segundos sin arriesgar la integridad de los datos transaccionales (`QA-06`), asegurando ≤ 5 min/mes de inactividad no planificada (≈ 99.988% de uptime) ( QA-05).
 ---
 
 ####  Decisión 2: Rendimiento Móvil y Distribución en la Capa de Borde (`QA-03`)
@@ -287,7 +286,7 @@ https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion
 | Driver | Estado | Análisis de Cobertura en Iteración 3 |
 | :--- | :--- | :--- |
 | **QA-03 (Móvil FCP $\le 1.4\text{ s}$)** | Completo | Resuelto mediante la capa de borde CDN Cloudflare. |
-| **QA-05 (Disponibilidad $99.9\%$)** | Completo | Resuelto mediante nodos redundantes y balanceo ALB. |
+| **QA-05 (Disponibilidad ≤ 5 min/mes / 99.988%)** | Completo | Resuelto mediante nodos redundantes y balanceo ALB. |
 | **QA-06 (Failover $\le 30\text{ s}$)** | Completo | Resuelto con Patroni y réplica semi-síncrona ($\text{RPO}=0$). |
 | **QA-08 (Picos $10\times$)** | Completo | Resuelto con nodos *stateless* y auto-escalado horizontal. |
 | **CON-01 (Hash Sharding)** | Completo | Resuelto particionando PostgreSQL por `usuario_id`. |

@@ -8,7 +8,7 @@ Bienvenido a la documentación de arquitectura de **Trotamundos**, la plataforma
 
 Accedé a la documentación detallada de los factores que guían las decisiones de diseño del sistema:
 
-* **[Escenarios de Calidad (QAS)](https://github.com/chiaraestebangomez/Entrega_Final/wiki/QA)**: Definición de los requerimientos no funcionales clave del sistema. Escenarios detallados en formato estímulo-respuesta (QAS-01 a QAS-20).
+* **[Escenarios de Calidad (QAS)](https://github.com/chiaraestebangomez/Entrega_Final/wiki/QA)**: Definición de los requerimientos no funcionales clave del sistema. Escenarios detallados en formato estímulo-respuesta (QAS-01 a QAS-23).
 * **[Restricciones](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Restricciones)**: Limitaciones técnicas, de negocio y regulatorias del proyecto.
 * **[Historias de Usuario (US)](https://github.com/chiaraestebangomez/Entrega_Final/wiki/User-Stories)**: Requerimientos funcionales primarios de la plataforma.
 * **[Árbol de Utilidad](https://github.com/chiaraestebangomez/Entrega_Final/wiki/%C3%81rbol-de-Utilidad)**: Árbol de utilidad

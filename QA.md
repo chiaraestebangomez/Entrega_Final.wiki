@@ -314,7 +314,7 @@
 | **Artefacto** | [Supuesto] Despliegue, datos y textos de la interfaz |
 | **Respuesta** | Despliega la región con sus datos e incorpora el idioma sin cambios en la lógica de negocio |
 | **Medida de respuesta** | [Supuesto] 0 cambios en el dominio; región operativa en $\le 1\text{ sprint}$; datos del usuario en su región asignada |
-| **User Stories asociadas** | US: 01, 02, 19 |
+| **User Stories asociadas** | US: Transversal |
 
 ---
 

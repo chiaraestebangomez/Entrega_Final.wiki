@@ -11,7 +11,7 @@
 
 ## Paso 3: Elegir el Elemento del Sistema a Refinar
 
-- **Elementos Seleccionados:** `AuthModule`, la capa de entrada `API Controllers` (Iteración 1) y el `Redis Session Cluster` (Iteración 3).
+- **Elementos Seleccionados:** `AuthModule`, la capa de entrada `API Controllers` (Iteración 1) y el `Clúster de Sesiones Redis` (Iteración 3).
 
 ---
 
@@ -20,7 +20,7 @@
 ---
 
 ####  Decisión 1: Autenticación Stateless y Rendimiento de Seguridad (`QA-15`, `US-01..03`, `CON-02`, `CON-03`)
-* **Drivers Atendidos**: `QA-15` (Verificación y validación de tokens en memoria ≤ 50 ms), `US-01..03` (Registro, login/logout y aislamiento estricto de información por `usuario_id`), `CON-02` (Soporte multiplataforma Web y Móvil), `CON-03` (Baja complejidad operativa de startup), `QA-08` (Preservar nodos backend sin estado).
+* **Drivers Atendidos**: `QA-15` (Aislamiento de los datos del usuario), `US-01..03` (Registro, login/logout y aislamiento estricto de información por `usuario_id`), `CON-02` (Heterogeneidad de Fuentes de Información), `CON-03` (Compatibilidad con Intefaces Externas), `QA-08` (Soporte de la carga nominal).
 * **Módulos e Infraestructura Involucrados**: `AuthModule`, `API Controllers` (`JwtAuthFilter`), y Clúster de Sesiones `Redis`.
 
 ##### Tabla 4.4.1a: Evaluación de Alternativas para Autenticación y Seguridad Stateless
@@ -31,7 +31,7 @@
 | **Opción B: Sesión Opaca Consultada en Redis por Solicitud (RECHAZADO)** | El cliente envía un ID de sesión opaco que el backend debe resolver mediante una consulta síncrona a Redis en cada petición HTTP. | • Permite la revocación inmediata de sesiones en tiempo real. | Agrega un viaje de red a Redis por solicitud en la ruta crítica, afectando la latencia web (`QA-02`) y poniendo a Redis como punto de fallo directo. |
 | **Opción C: Proveedor de Identidad Externo Gestionado SaaS (RECHAZADO)** | Registro e inicio de sesión delegados enteramente a un servicio externo (ej. Auth0, Cognito). | • Menor cantidad de código propio de autenticación a desarrollar y mantener. | Costo por usuario elevado al escalar a 15M de cuentas y dependencia crítica de un tercero, atentando contra `CON-03`. |
 
-**Justificación de la Decisión 1 (Fondo para ADR-01 / Iteración 4):**
+**Justificación de la Decisión 1:**
 Se selecciona la **Opción A**. La validación local del JWT cumple `QA-15` sin sumar infraestructura y mantiene los nodos stateless (`QA-08`), mientras que Redis queda reservado para actualizar y cerrar sesión, resolviendo la convivencia JWT/Redis de la Iteración 3. Los 50 ms aplican a la validación del token en cada solicitud; el inicio de sesión incluye un hash de contraseña deliberadamente más lento y no forma parte de esa medida. El aislamiento (`US-03`) se logra tomando el `usuario_id` únicamente del token y agregándolo a toda consulta en la capa de datos.
 
 ---
@@ -44,11 +44,11 @@ Se selecciona la **Opción A**. La validación local del JWT cumple `QA-15` sin 
 
 | Concepto / Táctica Evaluada | Descripción Estructural | Ventajas respecto a los Drivers | Desventajas respecto a los Drivers |
 | :--- | :--- | :--- | :--- |
-| **Opción A: Contratos OpenAPI v3 y AsyncAPI v2 Redactados Previamente con Validación Automática (SELECCIONADO)** | Especificación previa de contratos OpenAPI v3 para `/auth/*` e itinerarios, y AsyncAPI v2 para los eventos de ingesta de la Iteración 2, validados automáticamente en las pruebas del repositorio. | ✓ **Gobernanza Spec-Driven (`CON-06`)**: Garantiza la consistencia estricta de la API entre el backend, el cliente Web y la App Móvil (`CON-02`).<br>✓ **Desarrollo Desacoplado**: Permite generar mocks para trabajar el frontend en paralelo y detectar desacoples en la suite de pruebas. | Requiere la disciplina de redactar y actualizar los archivos de especificación antes de implementar código Java/Go. |
+| **Opción A: Contratos OpenAPI v3 y AsyncAPI v2 Redactados Previamente con Validación Automática (SELECCIONADO)** | Especificación previa de contratos OpenAPI v3 para `/auth/*` e itinerarios, y AsyncAPI v2 para los eventos de ingesta de la Iteración 2, validados automáticamente en las pruebas del repositorio. | ✓ **Gobernanza Spec-Driven (`CON-06`)**: Garantiza la consistencia estricta de la API entre el backend, el cliente Web y la App Móvil (`CON-02`).<br>✓ **Desarrollo Desacoplado**: Permite generar mocks para trabajar el frontend en paralelo y detectar desacoples en la suite de pruebas. | Requiere la disciplina de redactar y actualizar los archivos de especificación antes de implementar código Go. |
 | **Opción B: Documentación Code-First Generada desde el Código (RECHAZADO)** | Desarrollar primero los controladores de la aplicación y extraer la documentación Swagger/OpenAPI mediante anotaciones en el código compilado. | • Menor esfuerzo inicial de diseño de interfaces previo a la etapa de codificación. | **Violación estricta de `CON-06`**: Rompe el enfoque *Spec-Driven*, incrementa el riesgo de desalineación con aplicaciones móviles y genera cambios no coordinados en la API. |
 | **Opción C: Documentación Manual No Vinculante en Texto o Wiki (RECHAZADO)** | Mantenimiento informal de los endpoints y estructuras JSON en documentos o tablas de texto externas. | • Cero sobrecarga de herramientas de prueba o esquemas formales de especificación. | Documentación propenso a desactualizarse rápidamente, sin posibilidad de validación automatizada en las pruebas del repositorio. |
 
-**Justificación de la Decisión 2 (Fondo para ADR-02 / Iteración 4):**
+**Justificación de la Decisión 2:**
 Se selecciona la **Opción A**. Como táctica complementaria para `CON-06`, los contratos OpenAPI v3 (y AsyncAPI v2 para los eventos de ingesta) se escriben antes del código y se validan automáticamente en las pruebas del repositorio, asegurando consistencia multiplataforma (`CON-02`).
 
 ---
@@ -57,11 +57,11 @@ Se selecciona la **Opción A**. Como táctica complementaria para `CON-06`, los 
 
 | Elemento Instanciado | Capa / Tipo de Elemento | Responsabilidades Asignadas | Interfaces & Conexión  |
 | :--- | :--- | :--- | :--- |
-| **Módulo de Autenticación** | Módulo Lógico | Registro, inicio y cierre de sesión, renovación de tokens y hash de contraseñas. | Interfaz interna `IAuthService`. REST `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` (OpenAPI v3). |
-| **Servicio de Tokens** | Componente Interno | Emisión de JWT (RS256, 15 min), generación y rotación de refresh tokens. | Interna a `AuthModule`. Protocolo RESP hacia Redis. |
-| **Filtro JWT** | Capa de Entrada  | Validación de firma, vigencia y claims en memoria. Inyecta el `usuario_id` en la solicitud y rechaza con 401 los tokens inválidos. | Se ejecuta en los `API Controllers` antes de cada módulo. |
-| **Almacén de Refresh Tokens** | Memoria Distribuida | Hash del refresh token con TTL y lista de tokens cerrados (`jti`) hasta su expiración. | Protocolo RESP (Puerto 6379), Redis de la Iteración 3. |
-| **Repositorios de Datos** | Acceso a Datos | Toda consulta de itinerarios y reservas incluye el `usuario_id` del token. Usuarios en `auth_schema`. | Conexión JDBC / PostgreSQL. |
+| **AuthModule** | Módulo Lógico | Registro, inicio y cierre de sesión, renovación de tokens y hash de contraseñas. | Interfaz interna `AuthModule`. REST `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` (OpenAPI v3). |
+| **TokenService** | Componente Interno | Emisión de JWT (RS256, 15 min), generación y rotación de refresh tokens. | Interna a `AuthModule`. Protocolo RESP hacia Redis. |
+| **JwtAuthFilter** | Capa de Entrada  | Validación de firma, vigencia y claims en memoria. Inyecta el `usuario_id` en la solicitud y rechaza con 401 los tokens inválidos. | Se ejecuta en los `API Controllers` antes de cada módulo. |
+| **Clúster de Sesiones Redis** | Memoria Distribuida | Hash del refresh token con TTL y lista de tokens cerrados (`jti`) hasta su expiración. | Protocolo RESP (Puerto 6379), Redis de la Iteración 3. |
+| **Repositorios de Datos** | Acceso a Datos | Toda consulta de itinerarios y reservas incluye el `usuario_id` del token. Usuarios en `auth_schema`. | PostgreSQL. |
 | **Contratos de API** | Especificación | `openapi.yaml` de `/auth/*` y de los endpoints de itinerarios, y AsyncAPI de los eventos de ingesta. Validados en las pruebas. | Archivos versionados en el repositorio (OpenAPI v3 / AsyncAPI v2). |
 
 ---
@@ -259,8 +259,8 @@ https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion
 
 | Driver | Estado | Análisis de Cobertura en Iteración 4 |
 | :--- | :--- | :--- |
-| **US-01..03 (Cuentas)** | Completo | Resuelto mediante `AuthModule`, `TokenService` y consultas filtradas por `usuario_id`. |
-| **QA-15 (JWT ≤ 50 ms / Aislamiento)** | Completo | Validación local en `JwtAuthFilter`, sin consultas externas por solicitud. |
-| **CON-06 (Spec-Driven)** | Completo | Contratos OpenAPI v3 de `/auth/*` e itinerarios y AsyncAPI de ingesta, validados en las pruebas. |
-| **CON-03 (Baja complejidad operativa)** | Completo | Reutiliza Redis y el monolito existentes, sin servicios nuevos. |
-| **CON-02 (Web y Móvil)** | Completo | Un mismo JWT y los mismos endpoints REST para ambos clientes. |
+| **US-01..03** | Completo | Resuelto mediante `AuthModule`, `TokenService` y consultas filtradas por `usuario_id`. |
+| **QA-15** | Completo | Validación local en `JwtAuthFilter`, sin consultas externas por solicitud. |
+| **CON-06** | Completo | Contratos OpenAPI v3 de `/auth/*` e itinerarios y AsyncAPI de ingesta, validados en las pruebas. |
+| **CON-03** | Completo | Reutiliza Redis y el monolito existentes, sin servicios nuevos. |
+| **CON-02** | Completo | Un mismo JWT y los mismos endpoints REST para ambos clientes. |

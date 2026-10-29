@@ -10,7 +10,7 @@ Accedé a la documentación detallada de los factores que guían las decisiones 
 
 * **[Escenarios de Calidad (QAS)](https://github.com/chiaraestebangomez/Entrega_Final/wiki/QA)**: Definición de los requerimientos no funcionales clave del sistema. Escenarios detallados en formato estímulo-respuesta (QA-01 a QA-23).
 * **[Restricciones](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Restricciones)**: Limitaciones técnicas, de negocio y regulatorias del proyecto.
-* **[Historias de Usuario (US)](https://github.com/chiaraestebangomez/Entrega_Final/wiki/User-Stories)**: Requerimientos funcionales primarios de la plataforma.
+* **[User Stories (US)](https://github.com/chiaraestebangomez/Entrega_Final/wiki/User-Stories)**: Requerimientos funcionales primarios de la plataforma.
 * **[Árbol de Utilidad](https://github.com/chiaraestebangomez/Entrega_Final/wiki/%C3%81rbol-de-Utilidad)**: Árbol de utilidad
 
 ---

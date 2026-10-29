@@ -13,9 +13,9 @@
     - **QA-02 (Performance):** Consulta de panel de itinerario en navegador web.
     - **QA-03 (Performance):** Carga inicial móvil.
     - **QA-04 (Performance):** Consultas analíticas masivas con degradación del motor transaccional.
-    - **QA-05 (Disponibildad):** SLA de servicio continuo.
-    - **QA-06 (Disponibildad):** Conmutación por falla (Failover).
-    - **QA-07 (Disponibildad):** Tolerancia a caídas de APIs externas sin interrupción del núcleo.
+    - **QA-05 (Disponibilidad):** SLA de servicio continuo.
+    - **QA-06 (Disponibilidad):** Conmutación por falla (Failover).
+    - **QA-07 (Disponibilidad):** Tolerancia a caídas de APIs externas sin interrupción del núcleo.
     - **QA-15 (Seguridad):** Aislamiento de los datos del usuario
     - **QA-20 (Modificabilidad):** Incorporación de un nuevo medio de transporte.
     - **QA-22 (Modificabilidad):** Incorporación de operación internacional y multirregión.

@@ -22,7 +22,7 @@ El sistema debe cumplir con dos requisitos de disponibilidad y resiliencia sumam
 
 ### 2. Impulsores de la Decisión (*Decision Drivers*)
 * **Conmutación Automática por Falla (`QA-06`)**: *Failover* en $\le 30\text{ s}$ con $\text{RPO}=0$ mediante replicación semi-síncrona.
-* **Alta Disponibilidad Global (`QA-05`)**: SLA del $99.9\%$ eliminando puntos únicos de falla en la capa de datos.
+* **Alta Disponibilidad Global (`QA-05`)**:  $\le 5\text{ min/mes}$ de inactividad no planificada, eliminando puntos únicos de falla en la capa de datos.
 * **Integridad Transaccional**: Garantizar que ninguna confirmación de viaje se pierda durante la transición de nodos.
 
 ---

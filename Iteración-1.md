@@ -302,4 +302,4 @@ https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion
 | **CON-02 (Web y Móvil)** | Completo | Resuelto mediante la capa de Controllers que expone endpoints REST estandarizados. |
 | **US-01..03 (Cuentas)** | Parcial | Se asignó el módulo `AuthModule`; sus estructuras internas se refinarán. |
 | **US-04..06 / US-11..17 / US-30..31** | Parcial | Se identificaron los módulos responsables (`ItineraryModule`, `WorkerIngestion`, etc.). |
-| **QA-01 / QA-02 / QA-04 / QA-07** | Sin terminar | Pasan al backlog prioritario para ser abordados en las siguientes iteraciones. |
+| **QA-01 / QA-02 / QA-04 / QA-05** | Sin terminar | Pasan al backlog prioritario para ser abordados en las siguientes iteraciones. |

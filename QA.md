@@ -274,7 +274,7 @@
 
 ---
 
-## 6. Evolucionabilidad y mantenibilidad (Modificabilidad)
+## 6. Modificabilidad
 
 ### QA-20 · Nuevo medio de transporte
 
@@ -304,23 +304,7 @@
 
 ---
 
-## 7. Usabilidad e internacionalización
-
-### QA-22 · Interfaz rica con GPS
-
-| Elemento | Descripción |
-| :--- | :--- |
-| **Fuente del estímulo** | Viajero en la app móvil |
-| **Estímulo** | Abre un viaje en curso |
-| **Entorno** | Dispositivo con GPS y permiso otorgado |
-| **Artefacto** | [Supuesto] App móvil |
-| **Respuesta** | Usa la ubicación para ofrecer información contextual (distancia, cómo llegar); sin permiso, sigue funcionando sin esas funciones |
-| **Medida de respuesta** | [Supuesto] Información contextual en $\le 2\text{ s}$ tras obtener la ubicación; $100\%$ de las demás funciones disponibles sin permiso |
-| **User Stories asociadas** | US: 36 |
-
----
-
-### QA-23 · Operación internacional y multiregión
+### QA-22 · Operación internacional y multiregión
 
 | Elemento | Descripción |
 | :--- | :--- |
@@ -331,3 +315,19 @@
 | **Respuesta** | Despliega la región con sus datos e incorpora el idioma sin cambios en la lógica de negocio |
 | **Medida de respuesta** | [Supuesto] 0 cambios en el dominio; región operativa en $\le 1\text{ sprint}$; datos del usuario en su región asignada |
 | **User Stories asociadas** | US: 01, 02, 19 |
+
+---
+
+## 7. Usabilidad
+
+### QA-23 · Interfaz rica con GPS
+
+| Elemento | Descripción |
+| :--- | :--- |
+| **Fuente del estímulo** | Viajero en la app móvil |
+| **Estímulo** | Abre un viaje en curso |
+| **Entorno** | Dispositivo con GPS y permiso otorgado |
+| **Artefacto** | [Supuesto] App móvil |
+| **Respuesta** | Usa la ubicación para ofrecer información contextual (distancia, cómo llegar); sin permiso, sigue funcionando sin esas funciones |
+| **Medida de respuesta** | [Supuesto] Información contextual en $\le 2\text{ s}$ tras obtener la ubicación; $100\%$ de las demás funciones disponibles sin permiso |
+| **User Stories asociadas** | US: 36 |

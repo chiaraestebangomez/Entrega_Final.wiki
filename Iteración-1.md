@@ -22,7 +22,7 @@
   - **Restricciones Técnicas:**
     - **CON-01:** Manejo de cuotas (Rate Limiting) y API Key para 15 millones de cuentas.
     - **CON-02:** Acceso multiplataforma obligatorio desde navegador Web y App Móvil.
-    - **CON-03:** Restricción presupuestaria de startup (favorecer baja complejidad operativa y desarrollo rápido).
+    - **CON-03:** Compatibilidad con Interfaces Externas
     - **CON-06:** Enfoque Spec-Driven utilizando contratos OpenAPI v3 y AsyncAPI v2.
 
 ---

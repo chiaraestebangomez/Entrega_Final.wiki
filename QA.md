@@ -286,7 +286,7 @@
 | **Artefacto** | [Supuesto] Modelo de reservas y conectores |
 | **Respuesta** | Agrega un nuevo tipo de reserva con su conector mediante contrato e interfaz estándar |
 | **Medida de respuesta** | [Supuesto] 0 modificaciones en los componentes centrales; esfuerzo $\le 10\text{ días-persona}$ |
-| **User Stories asociadas** | US: 16, 19, 37 |
+| **User Stories asociadas** | US: 16, 19|
 
 ---
 

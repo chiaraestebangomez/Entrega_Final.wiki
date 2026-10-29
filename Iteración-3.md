@@ -290,4 +290,3 @@ https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion
 | **QA-06 (Failover $\le 30\text{ s}$)** | Completo | Resuelto con Patroni y réplica semi-síncrona ($\text{RPO}=0$). |
 | **QA-08 (Picos $10\times$)** | Completo | Resuelto con nodos *stateless* y auto-escalado horizontal. |
 | **CON-01 (Hash Sharding)** | Completo | Resuelto particionando PostgreSQL por `usuario_id`. |
-| **QA-23 (Modificabilidad)** | Sin terminar | Pasa al backlog para ser resuelto en la Iteración 4. |

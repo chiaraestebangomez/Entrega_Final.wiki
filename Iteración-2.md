@@ -1,9 +1,9 @@
-## Paso 2: Establecer el Objetivo de la Iteración Seleccionando Impulsores
+## Paso 2: Establecer el Objetivo de la Iteración Seleccionando Drivers
 
 - **Objetivo de la Iteración 2:** Diseñar la estructura e interacciones internas de los módulos del backend para dar soporte al procesamiento de reservas recibidas por correo, la comunicación con proveedores externos y la generación de reportes, satisfaciendo los atributos de latencia, frescura de datos y resiliencia ante fallas.
 - **Drivers Seleccionados:**
-  - **Requerimientos Funcionales Primarios:** US-04..06, US-11/12, US-16/17, US-30/31.
-  - **Escenarios de Atributos de Calidad Primarios:** QA-01, QA-02, QA-04, QA-07, QA-20.
+  - **Requerimientos Funcionales:** US-04..06, US-11/12, US-16/17, US-30/31.
+  - **Escenarios de Atributos de Calidad:** QA-01, QA-02, QA-04, QA-07, QA-20.
 
 ---
 
@@ -28,7 +28,7 @@
 | **Opción B: Procesamiento Sincrónico Directo (RECHAZADO)** | Recepción HTTP que invoca de forma bloqueante a la API de correo en tiempo real durante la petición del usuario. | • Implementación sencilla sin hilos secundarios ni infraestructura de colas en memoria. | **Inviable para `QA-02`**: La petición HTTP se congela esperando la respuesta del servidor externo (> 800 ms). |
 | **Opción C: Ingesta Batch Nocturna (RECHAZADO)** | Procesamiento diferido en lote una vez al día de todos los correos acumulados. | • Cero sobrecarga de procesamiento en cola durante el horario pico del día. | **Violación estricta de `QA-01`**: Las reservas tardan horas en reflejarse en el itinerario del usuario. |
 
-**Justificación de la Decisión 1 (Fondo para ADR-01):**
+**Justificación de la Decisión 1:**
 Se selecciona la **Opción A**. El desacoplamiento asincrónico es indispensable para responder al usuario web en menos de 800 ms (`QA-02`) mientras los *workers* procesan los comprobantes en segundo plano dentro de los 5 minutos exigidos (`QA-01`).
 
 ---
@@ -45,7 +45,7 @@ Se selecciona la **Opción A**. El desacoplamiento asincrónico es indispensable
 | **Opción B: Integración Sincrónica Directa Punto a Punto (RECHAZADO)** | Invocación directa desde el módulo principal a las APIs externas sin capa de adaptación ni protección ante fallas. | • Menor cantidad de clases e interfaces intermedias en el código. | Las caídas de proveedores bloquean el sistema transaccional y agotan los hilos de ejecución (`QA-07`). |
 | **Opción C: Modificación Directa de Lógica Core por Proveedor (RECHAZADO)** | Integrar cada nuevo proveedor modificando directamente el código fuente y la lógica interna del módulo de itinerarios. | • Evita definir interfaces genéricas o patrones de diseño adicionales. | **Violación estricta de `QA-20`**: Modificar el núcleo requiere refactorización completa e incrementa el tiempo de desarrollo (> 10 d-p). |
 
-**Justificación de la Decisión 2 (Fondo para ADR-02):**
+**Justificación de la Decisión 2:**
 Se selecciona la **Opción A**. La utilización del patrón Adaptador aísla al sistema de cambios en las APIs externas y permite sumar nuevos transportes en menos de 10 días-persona (`QA-20`), mientras que el *Circuit Breaker* evita que fallas de terceros afecten la disponibilidad del servicio (`QA-07`).
 
 ---
@@ -62,7 +62,7 @@ Se selecciona la **Opción A**. La utilización del patrón Adaptador aísla al 
 | **Opción B: Consultas Analíticas Directas sobre Base de Datos Única OLTP (RECHAZADO)** | Ejecución de reportes masivos y agregaciones complejas directamente sobre las tablas de la base de datos principal transaccional. | • Implementación sencilla sin necesidad de réplicas de lectura ni infraestructura de sincronización. | **Inviable para `QA-04`**: Las consultas pesadas de analítica bloquean las tablas de los viajeros activos, degradando la BD principal (> 5%). |
 | **Opción C: Extracción Manual de Archivos Planos (RECHAZADO)** | Exportación periódica de datos a archivos planos para su posterior análisis en herramientas externas. | • Cero sobrecarga directa en la base de datos durante el horario de operación. | No satisface la disponibilidad de reportes en tiempo casi real requerida por el módulo corporativo de agencias. |
 
-**Justificación de la Decisión 3 (Fondo para ADR-03):**
+**Justificación de la Decisión 3:**
 Se selecciona la **Opción A**. La réplica analítica `DB_OLAP` previene la degradación del motor transaccional `DB_OLTP` (≤ 5%), garantizando la disponibilidad para los viajeros activos mientras las agencias procesan reportes masivos (`QA-04`).
 
 ---

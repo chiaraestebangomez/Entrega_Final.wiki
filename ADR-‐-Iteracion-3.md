@@ -34,7 +34,7 @@ Clúster de PostgreSQL en configuración primario/secundario con replicación *s
 * **Ventajas (Pros)**:
   *  **Conmutación en Tiempo (`QA-06`)**: Patroni detecta la caída del primario y promociona el nodo *Standby* a nuevo *Master* en $\le 30\text{ s}$.
   *  **Integridad Total ($\text{RPO}=0$)**: La replicación semi-síncrona garantiza que las transacciones confirmadas estén guardadas en el secundario antes de responder `200 OK`.
-  *  **Uptime del 99.9% (`QA-05`)**: Elimina el nodo único de falla en la capa de almacenamiento transaccional.
+  *  **Disponibilidad ≤ 5 min/mes (≈ 99.988%) (QA-05) : Elimina el nodo único de falla en la capa de almacenamiento transaccional.
 * **Desventajas (Contras)**:
   *  Costo adicional de infraestructura por mantener servidores de reserva (*Warm Spare*) inactivos para procesamiento directo de escrituras principales.
 
@@ -58,7 +58,8 @@ Servidor de base de datos único de gran capacidad (*Scale-Up*) sin nodos de res
 
 Se selecciona la **Opción A: Redundancia Pasiva Warm Spare con Patroni**.
 
-La combinación de replicación semi-síncrona nativa de PostgreSQL supervisada por **Patroni** es la única arquitectura que permite conmutar el rol de primario automáticamente en menos de 30 segundos (`QA-06`) sin arriesgar la integridad transaccional ($\text{RPO}=0$). Al reconfigurar automáticamente las conexiones del balanceador tras la falla, el sistema sostiene el acuerdo de nivel de servicio del $99.9\%$ de disponibilidad (`QA-05`).
+La combinación de replicación semi-síncrona nativa de PostgreSQL supervisada por **Patroni** es la única arquitectura que permite conmutar el rol de primario automáticamente en menos de 30 segundos (`QA-06`) sin arriesgar la integridad transaccional ($\text{RPO}=0$).Al reconfigurar automáticamente las conexiones del balanceador tras la falla, el sistema sostiene el acuerdo de nivel de servicio de ≤ 5 min/mes de inactividad no planificada (≈ 99.988% de disponibilidad) (QA-05).
+
 
 ---
 

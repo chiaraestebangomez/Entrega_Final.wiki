@@ -294,3 +294,15 @@ Como viajero desde el móvil quiero ver información según mi ubicación (dista
 * **Criterios de aceptación:**
   * Mi ubicación se usa solo si otorgué el permiso.
   * Sin permiso, el resto de las funciones sigue disponible.
+
+---
+
+### US-37 · Refinar recomendaciones
+
+Como viajero quiero marcar una recomendación como de mi interés y ajustar parámetros (presupuesto, tipo de alojamiento o transporte, fechas) para que las recomendaciones se adapten a lo que busco.
+
+* **Criterios de aceptación:**
+  * Puedo marcar una recomendación como de mi interés o descartarla (`US-28`).
+  * Puedo ajustar parámetros y la lista se actualiza al instante.
+  * Mis acciones se usan para mejorar las recomendaciones futuras.
+  * Marcar una recomendación como de interés no la agrega a mi itinerario: eso lo decido yo (`US-16`).

@@ -16,6 +16,9 @@ Utility
 │   │   └── QA-03: Viajero en la app móvil abre la app o panel de viajes; la app muestra el primer contenido útil (First Contentful Paint) en < 1.4 s. (M, M)
 │   └── Aislamiento de Carga Analítica
 │       └── QA-04: Equipo de datos ejecuta consulta analítica pesada sobre datos de viajes; repositorio analítico separado corre la consulta con degradación de QAS-01 y QAS-02 ≤ 5 %. (M, M)
+|    └── Tiempo de Respuesta de Recomendaciones
+│       └── QA-24: Viajero abre la sección de recomendaciones; el módulo de recomendación devuelve sugerencias personalizadas y etiquetadas  por agencia en ≤ 800 ms, sin degradar QAS-02. (M, M)
+
 │
 ├── Disponibilidad
 │   ├── Continuidad de Servicio Global
@@ -68,5 +71,6 @@ Utility
 └── Usabilidad
     ├── Contextualización por Servicios de Ubicación
     │   └── QA-23: Viajero en la app móvil abre viaje en curso con GPS activo; app ofrece info contextual en ≤ 2 s tras obtener la ubicación, manteniendo el 100 % de las demás funciones disponibles si el usuario no otorga permiso. (L, L)
-
+    └── Refinamiento Continuo por Feedback
+        └── QA-25: Viajero marca interés, descarta o ajusta parámetros; el módulo actualiza la lista en ≤ 1 s y aporta la señal anonimizada al siguiente entrenamiento. (M, M)
 

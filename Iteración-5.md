@@ -345,9 +345,9 @@ sequenceDiagram
 
 ## ADR-5
 
-- **ADR-5.1:** Recomendación híbrida dentro del monolito: modelo global por lotes sobre datos anonimizados y re-ranking por solicitud con feedback en dos velocidades.
-- **ADR-5.2:** Motor propio que filtra y prioriza el catálogo de la agencia favorita mediante `IAgencyAdapter`.
-
+*  ADR-5.1: Recomendación híbrida dentro del monolito: modelo global por lotes sobre datos anonimizados y re-ranking por solicitud con feedback en dos velocidades.
+*  ADR-5.2: Motor propio que filtra y prioriza el catálogo de la agencia favorita mediante `IAgencyAdapter`.
+https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteraci%C3%B3n-5
 
 
 ---

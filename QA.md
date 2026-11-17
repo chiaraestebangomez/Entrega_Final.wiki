@@ -56,6 +56,20 @@
 
 ---
 
+### QA-24 · Tiempo de respuesta de recomendaciones
+
+| Elemento | Descripción |
+| :--- | :--- |
+| **Fuente del estímulo** | Viajero desde la web o la app móvil |
+| **Estímulo** | Abre la sección de recomendaciones |
+| **Entorno** | Operación normal y día pico [Supuesto] |
+| **Artefacto** | [Supuesto] Módulo de recomendación |
+| **Respuesta** | Devuelve recomendaciones personalizadas, separadas de sus viajes y con la agencia que las propone. Si el motor o la caché fallan, responde sin recomendaciones y el resto del panel sigue disponible |
+| **Medida de respuesta** | [Supuesto] $\le 800$ ms; 0 degradación de QAS-02 |
+| **User Stories asociadas** | US: 27 |
+
+---
+
 ## 2. Disponibilidad
 
 ### QA-05 · Disponibilidad global
@@ -331,3 +345,19 @@
 | **Respuesta** | Usa la ubicación para ofrecer información contextual (distancia, cómo llegar); sin permiso, sigue funcionando sin esas funciones |
 | **Medida de respuesta** | [Supuesto] Información contextual en $\le 2\text{ s}$ tras obtener la ubicación; $100\%$ de las demás funciones disponibles sin permiso |
 | **User Stories asociadas** | US: 36 |
+
+--- 
+
+### QA-25 · Incorporación del feedback del viajero
+
+| Elemento | Descripción |
+| :--- | :--- |
+| **Fuente del estímulo** | Viajero |
+| **Estímulo** | Marca una recomendación como de interés, la descarta o ajusta parámetros |
+| **Entorno** | Operación normal |
+| **Artefacto** | [Supuesto] Módulo de recomendación |
+| **Respuesta** | Registra la señal, actualiza la lista de inmediato y aporta la señal anonimizada al siguiente entrenamiento |
+| **Medida de respuesta** | [Supuesto] Lista refinada en $\le 1$ s; 100 % de las descartadas sin volver a mostrarse; señal incorporada al modelo en $\le 24$ h |
+| **User Stories asociadas** | US: 28, 37 |
+
+

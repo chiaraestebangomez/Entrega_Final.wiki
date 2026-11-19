@@ -2,7 +2,7 @@
 
 # ADR-3
 
-> **Nota de alcance:** las tres decisiones de este ADR describen la **topología objetivo de producción**, no el prototipo entregado. El `docker-compose.yml` levanta un único Postgres, un único Redis y una única instancia de la API: no hay Patroni, DCS, standby, réplica semi-síncrona, CDN, balanceador, auto-scaling ni sharding efectivo (`PoolFor` existe pero ningún repositorio lo usa). Las cifras (≤ 30 s, RPO=0, 99,988 %, FCP ≤ 1,4 s, 15 M cuentas, picos 10×) son objetivos de diseño, no mediciones. Además, `CON-01` en el Paso 1 de la Iteración 1 significa cuotas/API key y volumen (15 M cuentas / 2 M usuarios activos semanales); el sharding es una forma propuesta de atender ese volumen, no la definición de la restricción.
+
 
 ---
 

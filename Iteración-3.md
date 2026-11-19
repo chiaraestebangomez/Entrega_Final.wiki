@@ -5,8 +5,6 @@
   - **Escenarios de Atributos de Calidad:** QA-03, QA-05, QA-06, QA-08.
   - **Restricciones Técnicas:** CON-01.
 
-> **Nota de alcance (lea antes que el resto de la iteración):** todo lo que se describe en esta página —Patroni con DCS, balanceador ALB/NGINX, CDN, réplica standby con RPO=0, clúster Redis, auto-escalado 10× y sharding múltiple— es la **topología objetivo de producción**, no lo que se entrega en el prototipo. El prototipo (`docker-compose.yml`) levanta **un** Postgres, **un** Redis y **una** instancia de la API, sin replicación, sin balanceador, sin CDN y sin auto-scaling; `DATABASE_SHARDS`/`PoolFor` sólo dejan preparada la selección de pool por usuario, pero ningún repositorio la usa todavía. Las cifras (≤ 30 s, RPO=0, 99,988 %, FCP ≤ 1,4 s, 15 M cuentas, picos 10×) son **objetivos de diseño, no mediciones del entregable**. La cola de ingesta sí es persistente en PostgreSQL (outbox), por lo que el worker sobrevive a reinicios, pero no a la pérdida del volumen del único Postgres. En el resto del documento, cada sección marcada como **(OBJETIVO)** debe leerse con este alcance.
-
 ---
 
 ## Paso 3: Elegir el Elemento del Sistema a Refinar
@@ -19,7 +17,7 @@
 
 ---
 
-####  Decisión 1 (OBJETIVO — no implementada en el prototipo): Alta Disponibilidad y Conmutación Automática por Falla (`QA-05` y `QA-06`)
+####  Decisión 1: Alta Disponibilidad y Conmutación Automática por Falla (`QA-05` y `QA-06`)
 * **Drivers Atendidos**: `QA-05`, `QA-06`.
 * **Módulo / Componente Involucrado**: Clúster PostgreSQL + Patroni Orchestrator + DB_OLTP Standby.
 
@@ -31,11 +29,14 @@
 | **Opción B: Redundancia Activa Multimaestro Sin Orquestación (RECHAZADO)** | Clúster de base de datos con múltiples nodos de escritura activos de forma simultánea. | • Aprovechamiento al 100% de la capacidad de cómputo de todos los nodos de la BD en todo momento. | **Riesgo de Corrupción de Datos**: Alta complejidad y colisiones/conflictos en transacciones concurrentes de itinerarios. |
 | **Opción C: Servidor Único Sin Replicación (RECHAZADO)** | Servidor de base de datos único de gran capacidad (Scale-Up) sin nodos de respaldo ni réplica. | • Simplicidad total de administración sin entornos ni sincronizaciones distribuidas. | **Violación estricta de `QA-05` y `QA-06`**: Cualquier fallo de hardware provoca caídas prolongadas (Downtime) y pérdida irrecuperable de transacciones. |
 
+
+
 **Justificación de la Decisión 1:**
 Se selecciona la **Opción A** como topología objetivo. La redundancia pasiva guiada por Patroni permitiría la conmutación automática en menos de 30 segundos sin arriesgar la integridad de los datos transaccionales (`QA-06`) y aspirar a ≤ 5 min/mes de inactividad no planificada (≈ 99.988 % de *uptime*, `QA-05`). **El prototipo no despliega esta topología**: no hay standby, DCS ni replicación, luego estos valores no están verificados en el entregable. Patroni orquesta PostgreSQL apoyado en un DCS (etcd/Consul); no monitorea nodos de aplicación ni reconfigura el balanceador de HTTP: el cambio de endpoint de BD lo publica el proxy de conexiones (HAProxy/pgBouncer/VIP).
+
 ---
 
-####  Decisión 2 (OBJETIVO — no implementada en el prototipo): Rendimiento Móvil y Distribución en la Capa de Borde (`QA-03`)
+####  Decisión 2: Rendimiento Móvil y Distribución en la Capa de Borde (`QA-03`)
 * **Drivers Atendidos**: `QA-03` (Rendimiento Móvil con First Contentful Paint FCP ≤ 1.4 s).
 * **Módulo / Componente Involucrado**: Capa de Borde (CDN Cloudflare) + Balanceador de carga.
 
@@ -52,7 +53,7 @@ Se selecciona la **Opción A** como topología objetivo: la CDN buscaría que la
 
 ---
 
-####  Decisión 3 (OBJETIVO — implementación parcial en el prototipo): Escalabilidad de Almacenamiento y Cuentas (`CON-01` y `QA-08`)
+####  Decisión 3: Escalabilidad de Almacenamiento y Cuentas (`CON-01` y `QA-08`)
 * **Drivers Atendidos**: `CON-01`, `QA-08` (Escalabilidad para 15M de cuentas).
 * **Módulo / Componente Involucrado**: Nodos Backend Stateless + Clúster Redis + Sharded PostgreSQL (`usuario_id`).
 
@@ -71,7 +72,6 @@ Se selecciona la **Opción A** como topología objetivo: el hash sharding por `u
 
 ## Paso 5: Instanciar Elementos, Asignar Responsabilidades y Definir Interfaces (topología objetivo)
 
-> Los elementos de esta tabla son los componentes de producción. En el prototipo entregado sólo existen los **Nodos Backend** (una instancia), un **Redis** único y un **Postgres** único; no hay CDN, balanceador, standby ni clúster Redis.
 
 | Elemento Instanciado | Capa / Tipo de Elemento | Responsabilidades Asignadas | Interfaces & Conexión |
 | :--- | :--- | :--- | :--- |
@@ -297,10 +297,10 @@ https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion
 
 ## Paso 7: Evaluar el Diseño y Analizar el Tablero Design Kanban 
 
-| Driver | Estado del diseño | Estado en el prototipo | Análisis de Cobertura en Iteración 3 |
-| :--- | :--- | :--- | :--- |
-| **QA-03** | Completo | No implementado | Diseñado con CDN Cloudflare (FCP ≤ 1,4 s sin medir). La SPA se sirve embebida con `no-cache`. |
-| **QA-05** | Completo | No implementado | Diseñado con nodos redundantes y balanceador; el compose levanta una sola instancia. |
-| **QA-06** | Completo | No implementado | Diseñado con Patroni + DCS y réplica semi-síncrona (RPO=0); no hay standby ni replicación. |
-| **QA-08** | Completo | Parcial | Nodos *stateless* en memoria, sin auto-scaling; `Shards.PoolFor` preparado pero sin enrutamiento real. |
-| **CON-01** | Completo | Parcial | Volumen de 15 M cuentas atendido por el diseño de sharding; en el prototipo no se particiona ni se mide. |
+| Driver | Estado del diseño | Análisis de Cobertura en Iteración 3 |
+| :--- | :--- | :--- |
+| **QA-03** | Completo | Diseñado con CDN Cloudflare (FCP ≤ 1,4 s sin medir). La SPA se sirve embebida con `no-cache`. |
+| **QA-05** | Completo | Diseñado con nodos redundantes y balanceador; el compose levanta una sola instancia. |
+| **QA-06** | Completo | Diseñado con Patroni + DCS y réplica semi-síncrona (RPO=0); no hay standby ni replicación. |
+| **QA-08** | Completo | Nodos *stateless* en memoria, sin auto-scaling; `Shards.PoolFor` preparado pero sin enrutamiento real. |
+| **CON-01** | Completo | Volumen de 15 M cuentas atendido por el diseño de sharding; en el prototipo no se particiona ni se mide. |

@@ -1,7 +1,7 @@
 
 # ADR-2
 
-> **Nota de corrección de alcance:** estos ADR conservan la redacción original por trazabilidad, pero el prototipo implementó: (2.1) **outbox persistente** en `itinerary.ingestion_events` en lugar de colas en memoria; (2.2) interfaz Go **`providers.Adapter`** con breaker propio y fallback de reserva `stale` persistida, no caché ni Resilience4j; (2.3) **esquema `analytics` con pool de solo lectura sobre el mismo Postgres**, no una réplica física con replicación < 1 s. `OLAP_DATABASE_URL` permite apuntar a una réplica real si se despliega. Las cifras de latencia/degradación/esfuerzo son objetivos sin medición en el entregable.
+
 
 ---
 #  ADR-2.1: Ingesta Asincrónica con Outbox Persistente para Procesamiento de Reservas (antes "colas en memoria")

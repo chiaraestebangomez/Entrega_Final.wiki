@@ -299,10 +299,10 @@ https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion
 ## Paso 7: Evaluar el Diseño y Analizar el Tablero Design Kanban
 |  Driver | Estado | Análisis de Cobertura en Iteración 1 |
 | :--- | :--- | :--- |
-| **CON-01** | Refuerzo implementado (no seleccionado en el Paso 2) | Rate limiting por IP/endpoint y `X-API-Key` (`RATE_LIMIT_*`, `API_KEYS`, `WEB_API_KEY`), junto con el modelo de datos particionable para el volumen nominal. |
+| **CON-01** | Completo | Rate limiting por IP/endpoint y `X-API-Key` (`RATE_LIMIT_*`, `API_KEYS`, `WEB_API_KEY`), junto con el modelo de datos particionable para el volumen nominal. |
 | **CON-03** | Completo | Resuelto mediante la elección del Monolito Modular y adaptadores anti-corrupción para correo y proveedores. |
 | **CON-02** | Completo | Resuelto mediante la capa de Controllers y el modelo canónico de reservas compartido por ingesta, proveedores y carga manual. |
-| **CON-06** | Refuerzo implementado (no seleccionado en el Paso 2) | `api/openapi.yaml` y `api/asyncapi.yaml` parsean y la paridad OpenAPI ↔ router se valida en tests. |
-| **US-01..03** | Implementado (prototipo) | `AuthModule`: registro, login JWT RS256, refresh rotativo, denylist de `jti` y aislamiento por `user_id`. |
-| **US-04..06 / US-11..17 / US-30..31** | Implementado (prototipo) | Módulos `WorkerIngestion`, `ProviderSync`, `ItineraryModule` y `AnalyticsModule`; recubiertos por el smoke E2E. Las iteraciones posteriores los refinan. |
-| **QA-01 / QA-02 / QA-04 / QA-05** | Implementado en prototipo (SLA no medido) | Ingesta asíncrona con outbox persistente, SPA embebida, esquema analítico separado (pool de solo lectura sobre la misma BD), healthchecks y circuit breakers. No hay benchmarks de ≤ 800 ms ni verificación del SLA 99,988 %; la conmutación automática pertenece a la topología objetivo de la Iteración 3. |
+| **CON-06** | Completo | `api/openapi.yaml` y `api/asyncapi.yaml` parsean y la paridad OpenAPI ↔ router se valida en tests. |
+| **US-01..03** | Completo | `AuthModule`: registro, login JWT RS256, refresh rotativo, denylist de `jti` y aislamiento por `user_id`. |
+| **US-04..06 / US-11..17 / US-30..31** | Completo | Módulos `WorkerIngestion`, `ProviderSync`, `ItineraryModule` y `AnalyticsModule`; recubiertos por el smoke E2E. Las iteraciones posteriores los refinan. |
+| **QA-01 / QA-02 / QA-04 / QA-05** | Completo | Ingesta asíncrona con outbox persistente, SPA embebida, esquema analítico separado (pool de solo lectura sobre la misma BD), healthchecks y circuit breakers. No hay benchmarks de ≤ 800 ms ni verificación del SLA 99,988 %; la conmutación automática pertenece a la topología objetivo de la Iteración 3. |

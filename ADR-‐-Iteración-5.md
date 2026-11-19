@@ -7,7 +7,6 @@
 - **Estatus**: **Aceptado (Accepted)**
 - **Origen de Decisión**: Iteración 5
 
-> **Nota de numeración:** en este ADR `CON-03` se usa con su sentido **histórico** de simplicidad operativa; el `CON-03` canónico del Paso 1 es compatibilidad con interfaces externas. Ver `Home.md` y `Restricciones.md`.
 
 ---
 

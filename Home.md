@@ -25,5 +25,6 @@ El diseño de la arquitectura se documenta de forma incremental siguiendo las it
 | **Iteración 2** | Módulos internos, ingesta asincrónica, adaptadores de terceros y aislamiento OLAP. | 🟢 Completado | [Ver Iteración 2](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteraci%C3%B3n-2) |
 | **Iteración 3** | Redundancia de infraestructura, alta disponibilidad y conmutación (*failover*). | 🟢 Completado | [Ver Iteración 3](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteraci%C3%B3n-3) |
 | **Iteración 4** | Despliegue, pipeline CI/CD e infraestructura como código (IaC). | 🟢 Completado | [Ver Iteración 4](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteraci%C3%B3n-4) |
+| **Iteración 5** | Sistema de Recomendación. | 🟢 Completado | [Ver Iteración 5](https://github.com/chiaraestebangomez/Entrega_Final/wiki/Iteraci%C3%B3n-5) |
 
 ---

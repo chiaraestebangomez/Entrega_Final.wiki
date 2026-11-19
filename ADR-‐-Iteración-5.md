@@ -7,6 +7,8 @@
 - **Estatus**: **Aceptado (Accepted)**
 - **Origen de Decisión**: Iteración 5
 
+> **Nota de numeración:** en este ADR `CON-03` se usa con su sentido **histórico** de simplicidad operativa; el `CON-03` canónico del Paso 1 es compatibilidad con interfaces externas. Ver `Home.md` y `Restricciones.md`.
+
 ---
 
 ### 1\. Contexto y Planteamiento del Problema (_Context & Problem Statement_)
@@ -17,9 +19,9 @@ La solución debe integrarse dentro del monolito modular existente, reutilizando
 
 1. **Tiempo de Respuesta (****`QA-24`****)**: La sección de recomendaciones debe responder en un tiempo $\le 800\text{ ms}$.
 2. **Aislamiento Analítico (****`QA-04`****)**: El procesamiento y entrenamiento analítico no debe degradar el rendimiento de las operaciones transaccionales existentes.
-3. **Privacidad de los Datos (****`QA-19`****)**: El entrenamiento del modelo global debe utilizar exclusivamente datos anonimizados, sin trasladar información personal identificable al repositorio analítico.
+3. **Privacidad de los Datos (****`QA-19`****)**: El entrenamiento del modelo global debe utilizar exclusivamente señales seudonimizadas (bucket hash estable del `user_id`, sin salt), sin trasladar identificadores directos a `analytics.reservation_facts`.
 4. **Incorporación del Feedback (****`QA-25`****)**: Las interacciones del viajero deben actualizar la lista de recomendaciones en $\le 1\text{ s}$ y las señales deben incorporarse al modelo en $\le 24\text{ h}$.
-5. **Disponibilidad del Panel (****`QA-02`****)**: Si el motor de recomendaciones o la caché fallan, el módulo debe responder sin recomendaciones, sin afectar el resto del panel.
+5. **Disponibilidad del Panel (****`QA-02`****)**: Objetivo: si el motor o la caché fallan, responder sin recomendaciones sin afectar el resto del panel. En el prototipo el `Service` de recomendación degrada a lista vacía ante un fallo de caché, pero el proceso exige Redis para arrancar y las rutas autenticadas responden `503 revocation_unavailable` si la denylist falla.
 6. **Simplicidad Operativa (****`CON-03`****)**: Evitar la incorporación de infraestructura o servicios independientes, reutilizando Redis y la réplica analítica existentes.
 
 ---
@@ -29,8 +31,8 @@ La solución debe integrarse dentro del monolito modular existente, reutilizando
 - **Rendimiento de Recomendaciones (****`QA-24`****)**: Obtener resultados personalizados en $\le 800\text{ ms}$, evitando consultas analíticas pesadas durante cada solicitud.
 - **Refinamiento Inmediato (****`QA-25`****)**: Reflejar los cambios realizados por el viajero en la lista de recomendaciones en $\le 1\text{ s}$.
 - **Aislamiento de Cargas (****`QA-04`****)**: Ejecutar el entrenamiento sobre `DB_OLAP`, evitando competir con las operaciones transaccionales de `DB_OLTP`.
-- **Privacidad Analítica (****`QA-19`****)**: Entrenar el modelo global exclusivamente con señales anonimizadas.
-- **Disponibilidad y Resiliencia (****`QA-02`****)**: Mantener operativo el resto del panel cuando el motor de recomendación o Redis no estén disponibles.
+- **Privacidad Analítica (****`QA-19`****)**: Entrenar el modelo global exclusivamente con señales seudonimizadas.
+- **Disponibilidad y Resiliencia (****`QA-02`****)**: Objetivo de diseño; en el prototipo Redis es obligatorio para arrancar y para la denylist (`503` si falla).
 - **Reutilización de Infraestructura (****`CON-03`****)**: Aprovechar Redis, `DB_OLAP` y los nodos stateless existentes.
 
 ---
@@ -39,18 +41,18 @@ La solución debe integrarse dentro del monolito modular existente, reutilizando
 
 #### **Opción A: Modelo Global por Lotes + Re-ranking por Solicitud + Feedback en Dos Velocidades (SELECCIONADO)**
 
-Un job programado (`RecommendationBatchJob`) entrena un modelo global utilizando datos anonimizados provenientes de `DB_OLAP`. El resultado del entrenamiento, junto con un pool de candidatos, se publica en Redis como un _snapshot_ reutilizable.
+Un job programado (`RecommendationBatchJob`) entrena un modelo heurístico de afinidades utilizando señales seudonimizadas provenientes de `DB_OLAP`. El resultado del entrenamiento, junto con un pool de candidatos, se publica en Redis como un _snapshot_ reutilizable.
 
 Cuando el viajero solicita recomendaciones, `RecommendationService` consulta el snapshot y realiza un re-ranking liviano utilizando las preferencias y el historial del usuario autenticado (`usuario_id`). Los resultados se almacenan en Redis mediante una estrategia _cache-aside_ con TTL.
 
-El feedback funciona en dos velocidades: los ajustes y descartes se reflejan inmediatamente mediante la actualización del ranking y la invalidación de la caché del usuario; las señales anonimizadas se replican hacia `DB_OLAP` y se incorporan al siguiente entrenamiento del modelo global.
+El feedback funciona en dos velocidades: los ajustes y descartes se reflejan inmediatamente mediante la actualización del ranking y la invalidación de la caché del usuario; las señales seudonimizadas se replican hacia `DB_OLAP` y se incorporan al siguiente entrenamiento del modelo global.
 
 - **Ventajas (Pros)**:
   - **Rendimiento (****`QA-24`****)**: La lectura del snapshot desde Redis y el re-ranking liviano evitan cálculos costosos en la ruta crítica de las solicitudes.
   - **Aislamiento Analítico (****`QA-04`****)**: El entrenamiento se ejecuta sobre `DB_OLAP`, sin competir directamente con las operaciones transaccionales.
-  - **Privacidad (****`QA-19`****)**: El modelo global se entrena exclusivamente con señales anonimizadas. Los datos personales se consultan únicamente para el usuario autenticado.
+  - **Privacidad (****`QA-19`****)**: El modelo global se entrena con señales seudonimizadas. Los datos personales se consultan únicamente para el usuario autenticado.
   - **Human-in-the-loop (****`QA-25`****)**: El feedback actualiza inmediatamente las recomendaciones y contribuye al siguiente entrenamiento del modelo.
-  - **Disponibilidad (****`QA-02`****)**: Ante una falla del motor o de Redis, el módulo puede responder sin recomendaciones sin bloquear el resto del panel.
+  - **Disponibilidad (****`QA-02`****)**: Objetivo de diseño: ante una falla del motor o de Redis el módulo puede responder sin recomendaciones; en el prototipo la caída de Redis afecta también a la autorización (`503`).
   - **Simplicidad Operativa (****`CON-03`****)**: Reutiliza Redis y la réplica analítica existente, sin introducir microservicios ni infraestructura adicional.
   - **Escalabilidad (****`QA-08`****)**: El snapshot del modelo es compartido y reconstruible, manteniendo los nodos de aplicación stateless.
 - **Desventajas (Contras)**:
@@ -106,7 +108,7 @@ Además, la solución reutiliza la infraestructura existente, evita incorporar n
 - **Consecuencia Negativa (Frescura del Modelo)**: Las recomendaciones globales pueden no incorporar inmediatamente las últimas señales de todos los viajeros.
   - _Mitigación_: Se mantiene el re-ranking individual por solicitud y se programa el entrenamiento global con una frecuencia máxima de 24 horas.
 - **Consecuencia Negativa (Dependencia de Redis)**: Una caída de Redis puede impedir la recuperación del snapshot y de los resultados almacenados.
-  - _Mitigación_: El módulo responde sin recomendaciones ante la indisponibilidad de la caché, sin bloquear ni degradar el resto del panel.
+  - _Mitigación_: El `Service` de recomendación responde sin recomendaciones si falla la caché (verificado con `failingCache`). En el prototipo Redis también es obligatorio para arrancar y para la denylist de `jti`: las rutas autenticadas devuelven `503 revocation_unavailable`, por lo que el resto del panel **no** queda operativo.
 - **Consecuencia Negativa (Ejecución Concurrente del Job)**: Varios nodos podrían intentar ejecutar simultáneamente el entrenamiento.
   - _Mitigación_: Se utiliza un lock distribuido en Redis para garantizar una única ejecución del job a la vez.
 

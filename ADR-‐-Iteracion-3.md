@@ -2,6 +2,8 @@
 
 # ADR-3
 
+> **Nota de alcance:** las tres decisiones de este ADR describen la **topología objetivo de producción**, no el prototipo entregado. El `docker-compose.yml` levanta un único Postgres, un único Redis y una única instancia de la API: no hay Patroni, DCS, standby, réplica semi-síncrona, CDN, balanceador, auto-scaling ni sharding efectivo (`PoolFor` existe pero ningún repositorio lo usa). Las cifras (≤ 30 s, RPO=0, 99,988 %, FCP ≤ 1,4 s, 15 M cuentas, picos 10×) son objetivos de diseño, no mediciones. Además, `CON-01` en el Paso 1 de la Iteración 1 significa cuotas/API key y volumen (15 M cuentas / 2 M usuarios activos semanales); el sharding es una forma propuesta de atender ese volumen, no la definición de la restricción.
+
 ---
 
 #  ADR-3.1: Conmutación Automática por Falla y Alta Disponibilidad con Patroni Orchestrator
@@ -58,7 +60,7 @@ Servidor de base de datos único de gran capacidad (*Scale-Up*) sin nodos de res
 
 Se selecciona la **Opción A: Redundancia Pasiva Warm Spare con Patroni**.
 
-La combinación de replicación semi-síncrona nativa de PostgreSQL supervisada por **Patroni** es la única arquitectura que permite conmutar el rol de primario automáticamente en menos de 30 segundos (`QA-06`) sin arriesgar la integridad transaccional ($\text{RPO}=0$).Al reconfigurar automáticamente las conexiones del balanceador tras la falla, el sistema sostiene el acuerdo de nivel de servicio de ≤ 5 min/mes de inactividad no planificada (≈ 99.988% de disponibilidad) (QA-05).
+La combinación de replicación semi-síncrona nativa de PostgreSQL supervisada por **Patroni** (con DCS etcd/Consul) es la arquitectura elegida para aspirar a conmutar el rol de primario en menos de 30 segundos (`QA-06`) sin arriesgar la integridad transaccional ($\text{RPO}=0$). El nuevo endpoint de BD se publica en el DCS y lo aplica un proxy de conexiones (HAProxy/pgBouncer/VIP), no Patroni ni el balanceador HTTP; con eso se aspira al acuerdo de ≤ 5 min/mes de inactividad no planificada (≈ 99,988 % de disponibilidad, `QA-05`). **Nada de esto está desplegado ni medido en el prototipo.**
 
 
 ---
@@ -122,7 +124,7 @@ Incluir todos los componentes visuales, iconos e imágenes dentro del paquete in
 
 Se selecciona la **Opción A: Capa de Borde con CDN Cloudflare**.
 
-Utilizar una red de distribución de contenido (CDN) en la capa de borde es la única estrategia capaz de garantizar un tiempo de carga $FCP \le 1.4\text{ s}$ en clientes móviles (`QA-03`). Al resolver la terminación TLS y entregar activos estáticos desde la red *Edge* más cercana al teléfono del usuario, se minimiza la latencia de ida y vuelta (*RTT*), liberando a los servidores backend para procesar únicamente solicitudes dinámicas.
+Utilizar una red de distribución de contenido (CDN) en la capa de borde es la estrategia elegida para intentar cumplir $FCP \le 1.4\text{ s}$ en el cliente web/móvil (`QA-03`), resolviendo TLS en el borde y entregando activos desde el nodo *Edge* más cercano. **El prototipo no despliega CDN ni *cache busting* por hash**: sirve la SPA embebida con `Cache-Control: no-cache`, y el FCP no está medido.
 
 ---
 
@@ -189,7 +191,7 @@ Separar la base de datos asignando tablas completas o módulos enteros a servido
 
 Se selecciona la **Opción A: Hash Sharding por `usuario_id` + Nodos Backend Stateless**.
 
-El particionado horizontal por hash en `usuario_id` cumple con la restricción `CON-01` y garantiza que la carga de escrituras e índices de las 15M de cuentas se distribuya homogéneamente entre los nodos de almacenamiento (`QA-08`). Combinado con nodos backend *Stateless* que delegan el manejo de sesiones al clúster Redis de la Iteración 3, la arquitectura puede absorber picos de tráfico de $10\text{x}$ sumando instancias de cómputo horizontalmente sin restricciones.
+El particionado horizontal por hash en `usuario_id` es la estrategia propuesta para atender el volumen de 15 M cuentas de `CON-01` y distribuir escrituras e índices (`QA-08`), combinada con nodos backend *stateless* que delegan refresh tokens, denylist JWT y rate limiting al Redis compartido. **En el prototipo sólo existe la función `Shards.PoolFor(userID)` y la configuración `DATABASE_SHARDS`; ningún repositorio enruta por usuario, no hay múltiples shards ni réplicas de la API, y los picos 10× no están medidos.**
 
 ---
 
@@ -197,4 +199,4 @@ El particionado horizontal por hash en `usuario_id` cumple con la restricción `
 
 * **Consecuencia Positiva**: Capacidad de almacenamiento y procesamiento elástica y casi ilimitada orientada al identificador del viajero (`CON-01`, `QA-08`).
 * **Consecuencia Negativa (Consultas Cross-Shard)**: Las consultas analíticas que no filtren por `usuario_id` requieren escanear todos los *shards*.
-  * *Mitigación*: Todas las consultas analíticas globales agregadas se redirigen a la réplica de lectura dedicada `DB_OLAP` (CQRS) diseñada en la Iteración 2.
+  * *Mitigación (diseño)*: Todas las consultas analíticas globales agregadas se redirigirían a la réplica de lectura dedicada `DB_OLAP` (CQRS) diseñada en la Iteración 2. **En el prototipo `OLAP_DATABASE_URL` apunta al mismo Postgres (shard 0 por defecto) y el aislamiento es sólo un pool de solo lectura, no una réplica física.**

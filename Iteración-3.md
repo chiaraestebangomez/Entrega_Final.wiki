@@ -5,6 +5,8 @@
   - **Escenarios de Atributos de Calidad:** QA-03, QA-05, QA-06, QA-08.
   - **Restricciones Técnicas:** CON-01.
 
+> **Nota de alcance (lea antes que el resto de la iteración):** todo lo que se describe en esta página —Patroni con DCS, balanceador ALB/NGINX, CDN, réplica standby con RPO=0, clúster Redis, auto-escalado 10× y sharding múltiple— es la **topología objetivo de producción**, no lo que se entrega en el prototipo. El prototipo (`docker-compose.yml`) levanta **un** Postgres, **un** Redis y **una** instancia de la API, sin replicación, sin balanceador, sin CDN y sin auto-scaling; `DATABASE_SHARDS`/`PoolFor` sólo dejan preparada la selección de pool por usuario, pero ningún repositorio la usa todavía. Las cifras (≤ 30 s, RPO=0, 99,988 %, FCP ≤ 1,4 s, 15 M cuentas, picos 10×) son **objetivos de diseño, no mediciones del entregable**. La cola de ingesta sí es persistente en PostgreSQL (outbox), por lo que el worker sobrevive a reinicios, pero no a la pérdida del volumen del único Postgres. En el resto del documento, cada sección marcada como **(OBJETIVO)** debe leerse con este alcance.
+
 ---
 
 ## Paso 3: Elegir el Elemento del Sistema a Refinar
@@ -17,7 +19,7 @@
 
 ---
 
-####  Decisión 1: Alta Disponibilidad y Conmutación Automática por Falla (`QA-05` y `QA-06`)
+####  Decisión 1 (OBJETIVO — no implementada en el prototipo): Alta Disponibilidad y Conmutación Automática por Falla (`QA-05` y `QA-06`)
 * **Drivers Atendidos**: `QA-05`, `QA-06`.
 * **Módulo / Componente Involucrado**: Clúster PostgreSQL + Patroni Orchestrator + DB_OLTP Standby.
 
@@ -30,10 +32,10 @@
 | **Opción C: Servidor Único Sin Replicación (RECHAZADO)** | Servidor de base de datos único de gran capacidad (Scale-Up) sin nodos de respaldo ni réplica. | • Simplicidad total de administración sin entornos ni sincronizaciones distribuidas. | **Violación estricta de `QA-05` y `QA-06`**: Cualquier fallo de hardware provoca caídas prolongadas (Downtime) y pérdida irrecuperable de transacciones. |
 
 **Justificación de la Decisión 1:**
-Se selecciona la **Opción A**. La redundancia pasiva guiada por Patroni permite lograr la conmutación automática en menos de 30 segundos sin arriesgar la integridad de los datos transaccionales (`QA-06`), asegurando ≤ 5 min/mes de inactividad no planificada (≈ 99.988% de uptime) ( QA-05).
+Se selecciona la **Opción A** como topología objetivo. La redundancia pasiva guiada por Patroni permitiría la conmutación automática en menos de 30 segundos sin arriesgar la integridad de los datos transaccionales (`QA-06`) y aspirar a ≤ 5 min/mes de inactividad no planificada (≈ 99.988 % de *uptime*, `QA-05`). **El prototipo no despliega esta topología**: no hay standby, DCS ni replicación, luego estos valores no están verificados en el entregable. Patroni orquesta PostgreSQL apoyado en un DCS (etcd/Consul); no monitorea nodos de aplicación ni reconfigura el balanceador de HTTP: el cambio de endpoint de BD lo publica el proxy de conexiones (HAProxy/pgBouncer/VIP).
 ---
 
-####  Decisión 2: Rendimiento Móvil y Distribución en la Capa de Borde (`QA-03`)
+####  Decisión 2 (OBJETIVO — no implementada en el prototipo): Rendimiento Móvil y Distribución en la Capa de Borde (`QA-03`)
 * **Drivers Atendidos**: `QA-03` (Rendimiento Móvil con First Contentful Paint FCP ≤ 1.4 s).
 * **Módulo / Componente Involucrado**: Capa de Borde (CDN Cloudflare) + Balanceador de carga.
 
@@ -46,11 +48,11 @@ Se selecciona la **Opción A**. La redundancia pasiva guiada por Patroni permite
 | **Opción C: Descarga Local de Activos en Dispositivo Móvil (RECHAZADO)** | Empaquetar la totalidad de recursos e imágenes dentro de la aplicación móvil instalada. | • Elimina peticiones de red para recursos gráficos estáticos de la interfaz. | Incrementa drásticamente el tamaño del instalador de la app y dificulta la actualización dinámica de contenido. |
 
 **Justificación de la Decisión 2:**
-Se selecciona la **Opción A**. La colocación de una CDN en la capa de borde asegura que la carga inicial en dispositivos móviles no supere los 1.4 segundos (`QA-03`), reduciendo además la sobrecarga en la infraestructura principal.
+Se selecciona la **Opción A** como topología objetivo: la CDN buscaría que la carga inicial no supere los 1,4 segundos (`QA-03`) y reduciría la sobrecarga del origen. **El prototipo no usa CDN**: la SPA se sirve embebida en la propia API con `Cache-Control: no-cache` y sin *cache busting* por hash; el FCP ≤ 1,4 s no está medido. Además, `QA-03` se refiere aquí al cliente web/móvil de la SPA, no a una app nativa instalada.
 
 ---
 
-####  Decisión 3: Escalabilidad de Almacenamiento y Cuentas (`CON-01` y `QA-08`)
+####  Decisión 3 (OBJETIVO — implementación parcial en el prototipo): Escalabilidad de Almacenamiento y Cuentas (`CON-01` y `QA-08`)
 * **Drivers Atendidos**: `CON-01`, `QA-08` (Escalabilidad para 15M de cuentas).
 * **Módulo / Componente Involucrado**: Nodos Backend Stateless + Clúster Redis + Sharded PostgreSQL (`usuario_id`).
 
@@ -63,26 +65,28 @@ Se selecciona la **Opción A**. La colocación de una CDN en la capa de borde as
 | **Opción C: Particionado Vertical por Tablas o Módulos (RECHAZADO)** | Mover tablas completas (ej. todas las cuentas a un servidor, todos los itinerarios a otro). | • Aísla módulos enteros en servidores separados. | Provoca desbalance severo si un módulo (ej. itinerarios) concentra el 90% del volumen de almacenamiento y escrituras. |
 
 **Justificación de la Decisión 3:**
-Se selecciona la **Opción A**. El Hash Sharding por `usuario_id` distribuye equilibradamente la carga de escrituras para los 15 millones de cuentas (`CON-01`, `QA-08`), asegurando que el sistema pueda absorber picos de tráfico sin degradar el almacenamiento.
+Se selecciona la **Opción A** como topología objetivo: el hash sharding por `usuario_id` distribuiría la carga de escrituras para las 15 millones de cuentas (`CON-01`, `QA-08`). **En el prototipo sólo está preparada la capacidad** (`DATABASE_SHARDS`, `Shards.PoolFor(userID)` con FNV-1a, migración de todos los pools), pero ningún repositorio enruta por usuario: todas las consultas usan el directorio de shards por defecto. Tampoco hay múltiples instancias de la API ni auto-scaling para picos 10×, por lo que `QA-08` queda como objetivo no medido.
 
 ---
 
-## Paso 5: Instanciar Elementos, Asignar Responsabilidades y Definir Interfaces
+## Paso 5: Instanciar Elementos, Asignar Responsabilidades y Definir Interfaces (topología objetivo)
+
+> Los elementos de esta tabla son los componentes de producción. En el prototipo entregado sólo existen los **Nodos Backend** (una instancia), un **Redis** único y un **Postgres** único; no hay CDN, balanceador, standby ni clúster Redis.
 
 | Elemento Instanciado | Capa / Tipo de Elemento | Responsabilidades Asignadas | Interfaces & Conexión |
 | :--- | :--- | :--- | :--- |
 | **CDN Cloudflare** | Capa de Borde | Almacenamiento en caché de activos estáticos y terminación TLS cercana al usuario. | HTTPS (Puerto 443) desde el cliente hacia el origen. |
 | **Balanceador de Carga** | Balanceo de Carga  | Distribución de tráfico web y móvil entre las instancias backend activas. | HTTP/2 (Puerto 8080) hacia los nodos backend. |
 | **Nodos Backend** | Cómputo | Instancias *stateless* ejecutando el Monolito Modular de Trotamundos. | REST HTTP / Conexión a Redis y PostgreSQL. |
-| **Clúster Redis** | Memoria Distribuida | Almacenamiento centralizado de sesiones de usuario para habilitar nodos *stateless*. | Protocolo RESP (Puerto 6379). |
-| **BD Principal** | Base de Datos Transaccional | Nodos primarios de escritura particionados por `usuario_id`. | Driver PostgreSQL” |
-| **BD Secundaria** | Base de Datos Standby | Nodo de respaldo en réplica semi-síncrona para conmutación automática. | Replicación Streaming / Healthcheck Patroni (Puerto 8008). |
+| **Clúster Redis** (objetivo; en prototipo es una instancia) | Memoria Distribuida | Refresh tokens, denylist de `jti` y rate limiting compartidos para habilitar nodos *stateless*; la caché de recomendaciones también usa Redis. | Protocolo RESP (Puerto 6379). |
+| **BD Principal** (en prototipo, un único shard) | Base de Datos Transaccional | Nodos primarios de escritura particionados por `usuario_id` (sólo `PoolFor` preparado; sin enrutamiento real en el prototipo). | Driver PostgreSQL (pgx). |
+| **BD Secundaria** (objetivo; ausente en el prototipo) | Base de Datos Standby | Nodo de respaldo en réplica semi-síncrona para conmutación automática. | Replicación Streaming / Healthcheck Patroni (Puerto 8008). |
 
 ---
 
 ## Paso 6: Bosquejar Vistas y Registrar Decisiones
 
-### 1. Diagrama de Despliegue — Infraestructura y Alta Disponibilidad
+### 1. Diagrama de Despliegue — Infraestructura y Alta Disponibilidad (TOPOLOGÍA OBJETIVO; no refleja el `docker-compose.yml` entregado)
 ```mermaid
 %%{init: {'theme': 'dark', 'themeVariables': {
   'fontFamily': 'Segoe UI, Roboto, sans-serif',
@@ -99,8 +103,8 @@ graph TD
     classDef monitor fill:#3d1214,stroke:#ef5350,stroke-width:2px,color:#ffebee,rx:10,ry:10;
 
     subgraph CapaBorde["🌐 Capa de Borde y Enrutamiento / Edge Layer"]
-        CDN["☁️ <b>CDN Cloudflare</b><br/>Caché Móvil FCP ≤ 1.4s (QAS-03)"]:::borde
-        ALB["⚖️ <b>Balanceador de Carga / ALB</b><br/>NGINX"]:::borde
+        CDN["☁️ <b>CDN Cloudflare</b><br/>Caché Móvil FCP ≤ 1.4s (QA-03)"]:::borde
+        ALB["⚖️ <b>Balanceador de Carga (objetivo)</b><br/>ALB administrado o NGINX"]:::borde
     end
 
     subgraph CapaComputo["🖥️ Capa de Cómputo Backend / Stateless Compute Tier"]
@@ -109,16 +113,16 @@ graph TD
     end
 
     subgraph CapaEstado["🧠 Capa de Estado y Sesiones / State Tier"]
-        Redis[("⚡ <b>Cluster Redis</b><br/>Sesiones Distribuidas & JWT")]:::db
+        Redis[("⚡ <b>Redis (clúster en producción, instancia única en el prototipo)</b><br/>Sesiones, denylist JWT y rate limit")]:::db
     end
 
     subgraph CapaDatos["💾 Capa de Datos Persistente / Sharded Data Tier"]
-        DBPrimary[("🗄️ <b>PostgreSQL Primary Master</b><br/>Escrituras / Shard Key usuario_id")]:::db
+        DBPrimary[("🗄️ <b>PostgreSQL Primary (un shard en el prototipo)</b><br/>Escrituras / Shard Key usuario_id")]:::db
         DBStandby[("🗄️ <b>PostgreSQL Standby Replica</b><br/>Réplica Semi-Síncrona RPO=0")]:::db
     end
 
     subgraph CapaMonitoreo["🩺 Capa de Orquestación y Salud / HA Management"]
-        Patroni["🛡️ <b>Patroni / Health Monitor Manager</b><br/>Heartbeat / Failover ≤ 30s (QAS-06)"]:::monitor
+        Patroni["🛡️ <b>Patroni + DCS (objetivo)</b><br/>Orquesta PostgreSQL / Failover ≤ 30s (QA-06)"]:::monitor
     end
 
     CDN -->|"HTTPS / 443"| ALB
@@ -128,13 +132,13 @@ graph TD
     Node1 <-->|"RESP / 6379"| Redis
     Node2 <-->|"RESP / 6379"| Redis
 
-    Node1 -->|"JDBC / 5432 (Escrituras/Lecturas)"| DBPrimary
-    Node2 -.->|"JDBC / 5432 (Backup)"| DBPrimary
+    Node1 -->|"pgx / 5432 (Escrituras/Lecturas)"| DBPrimary
+    Node2 -.->|"pgx / 5432 (Backup)"| DBPrimary
 
     DBPrimary ==>|"Replicación Semi-Síncrona (RPO=0)"| DBStandby
 
-    Patroni -.->|"Heartbeat / Ping-Echo"| Node1
-    Patroni -.->|"Heartbeat / Ping-Echo"| Node2
+    Patroni -.->|"DCS (etcd/Consul): consenso y elección de líder"| DBPrimary
+    Patroni -.->|"Heartbeat sobre PostgreSQL"| DBStandby
     Patroni -.->|"Heartbeat / Check BD"| DBPrimary
     Patroni -.->|"Promoción Automática en Failover"| DBStandby
 
@@ -168,16 +172,16 @@ graph TB
     classDef monitor fill:#3d1214,stroke:#ef5350,stroke-width:2px,color:#ffebee,rx:10,ry:10;
     classDef desc fill:#0d1117,stroke:#30363d,stroke-width:1px,color:#c9d1d9,rx:6,ry:6;
 
-    subgraph Leyenda["📋 Leyenda Explícita del Diagrama de Despliegue"]
+    subgraph Leyenda["📋 Leyenda del Diagrama de Despliegue (TOPOLOGÍA OBJETIVO)"]
         direction TB
 
         subgraph Componentes["🧱 Componentes"]
             direction TB
-            C1["🌐 <b>Capa de Borde</b><br/>CDN y balanceador de carga (ALB)"]:::borde
+            C1["🌐 <b>Capa de Borde (objetivo)</b><br/>CDN y balanceador de carga"]:::borde
             C2["🖥️ <b>Capa de Cómputo</b><br/>Nodos del monolito modular sin estado"]:::compute
-            C3[("⚡ <b>Capa de Estado</b><br/>Redis: sesiones distribuidas y JWT")]:::db
+            C3[("⚡ <b>Capa de Estado</b><br/>Redis: refresh, denylist JWT y rate limit")]:::db
             C4[("🗄️ <b>Capa de Datos</b><br/>PostgreSQL Primary y Standby")]:::db
-            C5["🛡️ <b>Orquestación y Salud</b><br/>Patroni: heartbeat y failover automático"]:::monitor
+            C5["🛡️ <b>Orquestación (objetivo)</b><br/>Patroni + DCS: failover de PostgreSQL"]:::monitor
             C6["📦 <b>Capas (cajas punteadas)</b><br/>Agrupan los nodos por responsabilidad"]:::desc
             C1 ~~~ C2 ~~~ C3 ~~~ C4 ~~~ C5 ~~~ C6
         end
@@ -187,10 +191,10 @@ graph TB
             A1["CDN"]:::borde -->|"HTTPS / 443 · HTTP / 8080 (tráfico normal)"| B1["Destino"]:::desc
             A2["ALB"]:::borde -.->|"HTTP / 8080 (Failover / Pico)"| B2["Nodo Standby"]:::compute
             A3["Nodo App"]:::compute <-->|"RESP / 6379"| B3[("Redis")]:::db
-            A4["Nodo App"]:::compute -->|"JDBC / 5432 (Lecturas / Escrituras)"| B4[("Primary")]:::db
-            A5["Nodo Standby"]:::compute -.->|"JDBC / 5432 (Backup)"| B5[("Primary")]:::db
+            A4["Nodo App"]:::compute -->|"pgx / 5432 (Lecturas / Escrituras)"| B4[("Primary")]:::db
+            A5["Nodo Standby"]:::compute -.->|"pgx / 5432 (Backup)"| B5[("Primary")]:::db
             A6["Primary"]:::db ==>|"Replicación Semi-Síncrona (RPO=0)"| B6[("Standby")]:::db
-            A7["Patroni"]:::monitor -.->|"Heartbeat / Ping-Echo / Promoción en Failover"| B7["Nodo / BD"]:::desc
+            A7["Patroni + DCS"]:::monitor -.->|"Heartbeat / Elección de líder / Promoción"| B7["PostgreSQL Primary / Standby"]:::desc
         end
     end
 
@@ -209,7 +213,7 @@ graph TB
 
 ---
 
-### 2. Diagrama de Secuencia UML (Vista Dinámica): Conmutación Automática por Falla (Failover & Replicación)
+### 2. Diagrama de Secuencia UML (Vista Dinámica): Conmutación Automática por Falla (Failover & Replicación) — COMPORTAMIENTO OBJETIVO, no ejecutado por el prototipo
 ```mermaid
 %%{init: {'theme': 'dark', 'themeVariables': {
   'fontFamily': 'Segoe UI, Roboto, sans-serif',
@@ -233,23 +237,29 @@ graph TB
 sequenceDiagram
     autonumber
     actor Client as 🧳 Cliente / Client (Web / Mobile)
-    participant ALB as ⚖️ Balanceador de Carga / ALB
+    participant ALB as ⚖️ Balanceador de Carga (objetivo)
+    participant App as 🖥️ Nodo App Stateless
+    participant Proxy as 🔀 Proxy de BD (HAProxy/pgBouncer)
     participant Primary as 🗄️ DB_OLTP Primary (Master)
-    participant Patroni as 🛡️ Patroni / Health Monitor
+    participant Patroni as 🛡️ Patroni + DCS
     participant Standby as 🗄️ DB_OLTP Standby (Replica)
 
     rect rgba(102, 187, 106, 0.12)
         Note over Primary, Standby: ✅ Operación Normal: Replicación Semi-síncrona (RPO=0)
         Client->>ALB: Petición HTTP / Transacción de Reserva
-        ALB->>Primary: Escritura JDBC en Master
+        ALB->>App: HTTP 8080 (nodo activo)
+        App->>Proxy: Escritura vía pool de conexiones
+        Proxy->>Primary: Escritura en Master
         Primary->>Standby: Replicar log WAL (Streaming Replication)
         Standby-->>Primary: ACK Confirmación de Réplica
-        Primary-->>ALB: Confirmación de Transacción
+        Primary-->>Proxy: Confirmación de Transacción
+        Proxy-->>App: Confirmación
+        App-->>ALB: Respuesta HTTP
         ALB-->>Client: HTTP 200 OK (Reserva Confirmada)
     end
 
     rect rgba(239, 83, 80, 0.14)
-        Note over Primary, Patroni: ⚠️ Detección de Falla en Nodo Master (QAS-05, QAS-06)
+        Note over Primary, Patroni: ⚠️ Detección de Falla en Nodo Master (QA-05, QA-06)
         Patroni-x Primary: Ping / Heartbeat Check (Primary Caído)
         Patroni->>Patroni: Detectar falla (Timeout de respuesta)
     end
@@ -258,14 +268,18 @@ sequenceDiagram
         Note over Patroni, Standby: 🔄 Proceso de Failover Automático (≤ 30 s)
         Patroni->>Standby: Promocionar Standby a NUEVO MASTER
         Standby->>Standby: Cambiar estado a Escritura (Read-Write)
-        Patroni->>ALB: Actualizar punteros de conexión JDBC / Routing
+        Patroni->>Proxy: Publicar nuevo endpoint en el DCS (etcd/Consul)
     end
 
     rect rgba(79, 195, 247, 0.12)
         Note over Client, Standby: 🚀 Recuperación Transparente sin Pérdida de Datos
         Client->>ALB: Nueva Petición HTTP / Transacción
-        ALB->>Standby: Escritura JDBC en NUEVO MASTER
-        Standby-->>ALB: Confirmación de Transacción
+        ALB->>App: HTTP 8080 (nodo activo)
+        App->>Proxy: Escritura vía pool de conexiones
+        Proxy->>Standby: Escritura en NUEVO MASTER
+        Standby-->>Proxy: Confirmación de Transacción
+        Proxy-->>App: Confirmación
+        App-->>ALB: Respuesta HTTP
         ALB-->>Client: HTTP 200 OK (0 Reservas Perdidas - RPO=0)
     end
 ```
@@ -283,10 +297,10 @@ https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion
 
 ## Paso 7: Evaluar el Diseño y Analizar el Tablero Design Kanban 
 
-| Driver | Estado | Análisis de Cobertura en Iteración 3 |
-| :--- | :--- | :--- |
-| **QA-03** | Completo | Resuelto mediante la capa de borde CDN Cloudflare. |
-| **QA-05** | Completo | Resuelto mediante nodos redundantes y balanceador de carga. |
-| **QA-06** | Completo | Resuelto con Patroni y réplica semi-síncrona ($\text{RPO}=0$). |
-| **QA-08** | Completo | Resuelto con nodos *stateless* y auto-escalado horizontal. |
-| **CON-01** | Completo | Resuelto particionando PostgreSQL por `usuario_id`. |
+| Driver | Estado del diseño | Estado en el prototipo | Análisis de Cobertura en Iteración 3 |
+| :--- | :--- | :--- | :--- |
+| **QA-03** | Completo | No implementado | Diseñado con CDN Cloudflare (FCP ≤ 1,4 s sin medir). La SPA se sirve embebida con `no-cache`. |
+| **QA-05** | Completo | No implementado | Diseñado con nodos redundantes y balanceador; el compose levanta una sola instancia. |
+| **QA-06** | Completo | No implementado | Diseñado con Patroni + DCS y réplica semi-síncrona (RPO=0); no hay standby ni replicación. |
+| **QA-08** | Completo | Parcial | Nodos *stateless* en memoria, sin auto-scaling; `Shards.PoolFor` preparado pero sin enrutamiento real. |
+| **CON-01** | Completo | Parcial | Volumen de 15 M cuentas atendido por el diseño de sharding; en el prototipo no se particiona ni se mide. |

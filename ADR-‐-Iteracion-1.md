@@ -2,6 +2,10 @@
 
 * **Estatus**: **Aceptado (Accepted)**
 * **Origen de Decisión**: Iteración 1
+
+> **Nota de numeración histórica:** en este ADR, `CON-02` significa "acceso multiplataforma" y `CON-03` "restricción presupuestaria/tiempo". En el Paso 1 de la Iteración 1 (fuente de verdad) `CON-02` es **heterogeneidad de fuentes**, `CON-03` es **compatibilidad con interfaces externas** y la simplicidad se deriva de `CON-03`/`CON-01`. Del mismo modo, `QAS-xx` equivale a `QA-xx`. Se conserva la redacción original por trazabilidad, pero la numeración de `Home.md` y `Restricciones.md` prevalece.
+> **Nota de implementación:** la ingesta asíncrona se materializó con un **outbox persistente** en PostgreSQL (`itinerary.ingestion_events`), no con colas en memoria; los esquemas funcionales son `auth`, `itinerary` y `analytics`; además existen `platform` (control de migraciones) y `recommendation` (Iteración 5). El balanceador de carga es diseño objetivo de la Iteración 3, no parte del prototipo.
+
 ---
 
 ### 1. Contexto y Planteamiento del Problema (*Context & Problem Statement*)
@@ -65,6 +69,6 @@ En las etapas iniciales de un sistema (*Greenfield*), la sobrecarga de infraestr
 * **Consecuencia Positiva**: Mantiene costos operativos mínimos y alta velocidad de iteración en la fase inicial del proyecto (`CON-03`).
 * **Consecuencia Positiva**: Las llamadas entre módulos se ejecutan en memoria local, evitando la latencia de red de las arquitecturas distribuidas (`QAS-02`).
 * **Consecuencia Negativa (Riesgo de Acoplamiento)**: Riesgo de degradación de las fronteras entre módulos por malas prácticas de desarrollo.
-  * *Mitigación*: Se establece la segregación lógica de esquemas de base de datos independientes por módulo (`auth_schema`, `itinerary_schema`, etc.) y se prohíben estrictamente los *JOINs* SQL cruzados entre esquemas.
+  * *Mitigación*: Se establece la segregación lógica de esquemas de base de datos independientes por módulo (`auth`, `itinerary`, `analytics` en la migración real, más `platform` y `recommendation`; `auth_schema`/`itinerary_schema` en la redacción original) y se evitan los *JOINs* SQL cruzados entre esquemas; queda una subconsulta puntual de `itinerary.trip_shares` a `auth.users` para resolver al invitado.
 * **Consecuencia Negativa (Escalado de Unidad Completa)**: Replicación de todo el contenedor al escalar.
   * *Mitigación*: Se diseñará el monolito con nodos sin estado (*stateless*) detrás de un balanceador de carga para permitir escalado horizontal simple.

@@ -64,7 +64,7 @@
 | **Estímulo** | Abre la sección de recomendaciones |
 | **Entorno** | Operación normal y día pico [Supuesto] |
 | **Artefacto** | [Supuesto] Módulo de recomendación |
-| **Respuesta** | Devuelve recomendaciones personalizadas, separadas de sus viajes y con la agencia que las propone. Si el motor o la caché fallan, responde sin recomendaciones y el resto del panel sigue disponible |
+| **Respuesta** | Devuelve recomendaciones personalizadas, separadas de sus viajes y con la agencia que las propone. Si falla la caché del recomendador, el `Service` responde sin recomendaciones; en el prototipo Redis es obligatorio para arrancar y la denylist responde `503` si falla, por lo que el resto del panel **no** queda disponible |
 | **Medida de respuesta** | [Supuesto] $\le 800$ ms; 0 degradación de QAS-02 |
 | **User Stories asociadas** | US: 27 |
 
@@ -95,7 +95,7 @@
 | **Entorno** | Operación normal |
 | **Artefacto** | [Supuesto] Backend, base de datos y balanceo de carga |
 | **Respuesta** | Redirige el tráfico a réplicas sanas y sigue atendiendo sin intervención manual |
-| **Medida de respuesta** | [Supuesto] Conmutación en $\le 30\text{ s}$ y 0 reservas confirmadas perdidas |
+| **Medida de respuesta** | [Supuesto] Conmutación en $\le 30\text{ s}$ y 0 reservas confirmadas perdidas (requiere la topología objetivo con Patroni y réplica; el prototipo no la despliega, pero el outbox PostgreSQL protege los eventos ante reinicios del worker) |
 | **User Stories asociadas** | US: transversal |
 
 ---
@@ -227,7 +227,7 @@
 | **Entorno** | Operación normal |
 | **Artefacto** | [Supuesto] Capa de acceso a datos y APIs |
 | **Respuesta** | Rechaza el pedido por falta de autorización y lo registra |
-| **Medida de respuesta** | [Supuesto] Validación de firma y revocación realizada en un tiempo ≤ 50 ms. |
+| **Medida de respuesta** | [Supuesto] objetivo ≤ 50 ms para firma y revocación; no medido en el prototipo (pruebas funcionales, sin benchmarks con Redis real). |
 | **User Stories asociadas** | US: 02, 03 |
 
 ---
@@ -282,8 +282,8 @@
 | **Estímulo** | Accede a los datos de viajes para analizarlos |
 | **Entorno** | Operación normal |
 | **Artefacto** | Bases de datos |
-| **Respuesta** | Entrega solo datos anonimizados, sin identificadores personales, respetando las normas de cada región [Supuesto] |
-| **Medida de respuesta** | [Supuesto] 0 datos personales identificables en el repositorio analítico |
+| **Respuesta** | Entrega datos de viaje sin identificadores directos en `analytics.reservation_facts`, respetando las normas de cada región [Supuesto]. Las señales del recomendador usan un bucket hash estable del `user_id` (seudonimización, sin salt). |
+| **Medida de respuesta** | [Supuesto] 0 identificadores directos en `analytics.reservation_facts`; señales del recomendador seudonimizadas |
 | **User Stories asociadas** | US: 30, 31 |
 
 ---

@@ -1,8 +1,10 @@
 
 # ADR-2
 
+> **Nota de corrección de alcance:** estos ADR conservan la redacción original por trazabilidad, pero el prototipo implementó: (2.1) **outbox persistente** en `itinerary.ingestion_events` en lugar de colas en memoria; (2.2) interfaz Go **`providers.Adapter`** con breaker propio y fallback de reserva `stale` persistida, no caché ni Resilience4j; (2.3) **esquema `analytics` con pool de solo lectura sobre el mismo Postgres**, no una réplica física con replicación < 1 s. `OLAP_DATABASE_URL` permite apuntar a una réplica real si se despliega. Las cifras de latencia/degradación/esfuerzo son objetivos sin medición en el entregable.
+
 ---
-#  ADR-2.1: Ingesta Asincrónica por Colas en Memoria para Procesamiento de Reservas
+#  ADR-2.1: Ingesta Asincrónica con Outbox Persistente para Procesamiento de Reservas (antes "colas en memoria")
 
 * **Estatus**: **Aceptado (Accepted)**
 * **Origen de Decisión**: Iteración 2 
@@ -27,13 +29,14 @@ Esta funcionalidad debe cumplir con dos restricciones temporales críticas y pot
 
 ### 3. Opciones Consideradas (*Considered Options*)
 
-#### **Opción A: Procesamiento Asincrónico por Colas en Memoria (SELECCIONADO)**
-Ingesta desacoplada mediante hilos secundarios y colas de tareas en memoria administradas por el componente `WorkerIngestion`. La recepción HTTP responde de inmediato `200 OK` al servidor de correo y procesa la extracción y persistencia de la reserva en segundo plano.
+#### **Opción A: Procesamiento Asincrónico con Outbox Persistente (SELECCIONADO; redacción original: "colas en memoria")**
+Ingesta desacoplada mediante la tabla `itinerary.ingestion_events` en PostgreSQL y un `WorkerIngestion` que consume con `FOR UPDATE SKIP LOCKED`. La recepción HTTP responde `200 OK` y el worker persiste la reserva en segundo plano; el `chan string` interno sólo despierta al worker, no es la cola.
 * **Ventajas (Pros)**:
-  *  **Latencia Web (`QA-02`)**: Libera el hilo HTTP inmediatamente, garantizando respuestas en $< 800\text{ ms}$.
-  *  **Frescura de Datos (`QA-01`)**: Cumple holgadamente con el tiempo límite de $5\text{ min}$ para procesar el comprobante.
+  *  **Latencia Web (`QA-02`)**: Libera el hilo HTTP inmediatamente (objetivo $< 800\text{ ms}$, sin medición).
+  *  **Frescura de Datos (`QA-01`)**: El worker procesa el outbox dentro del objetivo de $5\text{ min}$.
+  *  **Durabilidad**: Los eventos sobreviven al reinicio del worker, coherente con la Iteración 1.
 * **Desventajas (Contras)**:
-  *  **Consistencia Eventual**: Se genera una ventana temporal corta ($\le 5\text{ min}$) entre la recepción del correo y la aparición visual del pasaje en la pantalla del usuario.
+  *  **Consistencia Eventual**: Ventana temporal entre la recepción y la aparición del pasaje; depende de que Postgres esté disponible.
 
 #### **Opción B: Procesamiento Sincrónico Directo (RECHAZADO)**
 Recepción HTTP que invoca de forma bloqueante el parseo del correo y las llamadas a proveedores en tiempo real durante la solicitud del usuario.
@@ -53,9 +56,9 @@ Acumulación de correos para su procesamiento diferido en lote una vez al día m
 
 ### 4. Resultado y Justificación de la Decisión (*Decision Outcome & Rationale*)
 
-Se selecciona la **Opción A: Procesamiento Asincrónico por Colas en Memoria**.
+Se selecciona la **Opción A**, implementada con **outbox persistente** en lugar de colas en memoria.
 
-El desacoplamiento asincrónico es la única estrategia que satisface simultáneamente la latencia web exigida (`QA-02`) y la frescura de datos de ingesta (`QA-01`). Al responder instantáneamente `200 OK` a los *webhooks* o notificaciones de correo, el hilo de ejecución principal queda libre para atender consultas de usuarios, asignando el trabajo pesado de parseo y persistencia a los *workers* secundarios dentro del margen de 5 minutos.
+El desacoplamiento asincrónico satisface simultáneamente la latencia web (`QA-02`) y la frescura de ingesta (`QA-01`): el webhook responde `200 OK` sin bloquear y el worker procesa los eventos en segundo plano dentro del objetivo de 5 minutos, sin perderlos si reinicia. Las cifras no están medida en el prototipo.
 
 ---
 
@@ -63,7 +66,7 @@ El desacoplamiento asincrónico es la única estrategia que satisface simultáne
 
 * **Consecuencia Positiva**: Mantiene el backend receptivo y previene la saturación del servidor web ante ráfagas entrantes de correos (`QA-02`).
 * **Consecuencia Negativa (Consistencia Eventual)**: La interfaz puede no mostrar el itinerario actualizado inmediatamente durante la ventana de $5\text{ min}$.
-  * *Mitigación*: Se implementa un estado intermedio en la interfaz de usuario (*"Procesando reserva recibida..."*) para informar al viajero mientras la tarea concluye en la cola.
+  * *Mitigación (diseño)*: Estado intermedio en la interfaz para informar al viajero mientras concluye la tarea. **En el prototipo la SPA usa la etiqueta genérica "Procesando", no el mensaje exacto propuesto.**
 
 
 ---
@@ -93,13 +96,13 @@ Esta capa de integración enfrenta dos desafíos de diseño principales:
 
 ### 3. Opciones Consideradas (*Considered Options*)
 
-#### **Opción A: Patrón Adaptador (`ITransportAdapter`) + `Circuit Breaker` (SELECCIONADO)**
-Abstracción de proveedores detrás del módulo `AdaptersProvider` utilizando interfaces fuertemente tipadas (`ITransportAdapter`). Las invocaciones externas están envueltas por un mecanismo de cortacircuitos (*Circuit Breaker*) que gestiona estados (*Closed*, *Open*, *Half-Open*) y reintentos.
+#### **Opción A: Patrón Adaptador (`providers.Adapter`, antes `ITransportAdapter`) + `Circuit Breaker` (SELECCIONADO)**
+Abstracción de proveedores detrás del módulo `AdaptersProvider` mediante la interfaz Go `providers.Adapter`, con registro dinámico. Las invocaciones están envueltas por un breaker propio con estados *Closed/Open/Half-Open* y reintentos con backoff.
 * **Ventajas (Pros)**:
-  *  **Extensibilidad (`QA-20`)**: Mantiene un contrato estándar; incorporar un nuevo proveedor toma $\le 10\text{ d-p}$.
-  *  **Resiliencia (`QA-07`)**: Corta las llamadas salientes si el proveedor cae (*Open State*), evitando reintentos infinitos y respondiendo con datos en caché (*stale data*).
+  *  **Extensibilidad (`QA-20`)**: Contrato desacoplado que permite registrar adaptadores sin tocar el core (objetivo ≤ 10 d-p, no medido).
+  *  **Resiliencia (`QA-07`)**: *Fast fail* ante caídas; la reserva se persiste como `stale` y la operación no se reporta como exitosa.
 * **Desventajas (Contras)**:
-  *  Requiere definir y mantener interfaces estrictas y configurar umbrales de fallo en la librería de resiliencia (ej. Resilience4j).
+  *  Requiere mantener interfaces y umbrales del breaker; los adaptadores del prototipo son mocks y no hay caché de respuestas ni librería externa de resiliencia.
 
 #### **Opción B: Integración Sincrónica Directa Punto a Punto (RECHAZADO)**
 Invocación directa de HTTP REST/SOAP desde el módulo de itinerarios hacia las APIs de proveedores sin capa de adaptación ni cortacircuitos.
@@ -119,9 +122,9 @@ Integrar cada nuevo proveedor modificando directamente el código fuente y las e
 
 ### 4. Resultado y Justificación de la Decisión (*Decision Outcome & Rationale*)
 
-Se selecciona la **Opción A: Patrón Adaptador (`ITransportAdapter`) + `Circuit Breaker`**.
+Se selecciona la **Opción A: Patrón Adaptador + `Circuit Breaker`**, materializada con `providers.Adapter`.
 
-El patrón Adaptador aísla completamente al dominio de Trotamundos de las variaciones y protocolos heterogéneos de terceros, permitiendo cumplir con el indicador de extensibilidad de $10\text{ d-p}$ (`QA-20`). Por su parte, la inclusión de *Circuit Breaker* satisface `QA-07` al interceptar fallas repetidas y activar respuestas automáticas de contingencia (*fallback*) con datos cacheados, impidiendo que la caída de una aerolínea o cadena hotelera afecte la operación general de la plataforma.
+El patrón Adaptador aísla el dominio de los protocolos de terceros (`QA-20`) y el breaker propio intercepta fallas repetidas (`QA-07`). En el prototipo no hay APIs externas reales ni caché de respuestas: el *fallback* persiste la reserva como `stale`. El indicador de $10\text{ d-p}$ no está medido.
 
 ---
 
@@ -129,7 +132,7 @@ El patrón Adaptador aísla completamente al dominio de Trotamundos de las varia
 
 * **Consecuencia Positiva**: Tolerancia a fallas y rápido aislamiento de errores provenientes de servicios de terceros (`QA-07`).
 * **Consecuencia Negativa (Complejidad de Interfaces)**: Aumento inicial en la cantidad de componentes y contratos a mantener dentro del módulo `AdaptersProvider`.
-  * *Mitigación*: Uso de anotaciones y librerías estándar de resiliencia probadas en la industria (ej. Resilience4j / Polly) integradas mediante la interfaz `ITransportAdapter`.
+  * *Mitigación*: Contrato Go `providers.Adapter` e implementación propia de breaker en `internal/platform/breaker` (en la redacción original se citaban librerías como Resilience4j/Polly).
 
 ---
 
@@ -183,9 +186,9 @@ Generación de reportes exportando periódicamente datos a archivos CSV/Excel pa
 
 ### 4. Resultado y Justificación de la Decisión (*Decision Outcome & Rationale*)
 
-Se selecciona la **Opción A: Segregación Analítica sobre Réplica de Lectura `DB_OLAP`**.
+Se selecciona la **Opción A: Segregación Analítica sobre Réplica de Lectura `DB_OLAP`** como **objetivo de producción**.
 
-La separación física/lógica de las cargas de trabajo (CQRS) es la única estrategia que garantiza el cumplimiento estricto de `QA-04`. Al redirigir el $100\%$ de las consultas pesadas del `AnalyticsModule` hacia la réplica de lectura `DB_OLAP`, la base de datos principal `DB_OLTP` queda completamente liberada para procesar las transacciones ACID de los viajeros sin experimentar bloqueos ni degradación superior al $5\%$.
+La separación de cargas (CQRS) es la estrategia elegida para aspirar a `QA-04`. En el prototipo la separación es **lógica**: el módulo analítico usa el esquema `analytics` y un pool `default_transaction_read_only`, pero `OLAP_DATABASE_URL` apunta al mismo Postgres por defecto, no hay réplica física ni replicación, y la degradación ≤ 5 % no está medida. Para acercarse al diseño basta configurar `OLAP_DATABASE_URL` con una réplica real.
 
 ---
 
@@ -193,4 +196,4 @@ La separación física/lógica de las cargas de trabajo (CQRS) es la única estr
 
 * **Consecuencia Positiva**: Blindaje del rendimiento del entorno transaccional ante picos de generación de reportes por parte de agencias corporativas (`QA-04`).
 * **Consecuencia Negativa (Latencia de Replicación)**: Ligero desfase en tiempo real (milisegundos) entre la escritura transaccional y su disponibilidad en la réplica analítica.
-  * *Mitigación*: Uso de replicación streaming asíncrona nativa de PostgreSQL con latencia $< 1\text{ segundo}$, perfectamente aceptable para reportes analíticos.
+  * *Mitigación (objetivo)*: Replicación streaming asíncrona nativa de PostgreSQL con latencia $< 1\text{ segundo}$ (no desplegada en el prototipo). La analítica del entregable escribe y lee en la misma instancia, por lo que no hay desfase de replicación que medir.

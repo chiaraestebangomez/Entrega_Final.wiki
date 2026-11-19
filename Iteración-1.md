@@ -56,7 +56,7 @@
 
 **Justificación de la Selección:**  
 Se prioriza y selecciona la **Opción A: Monolito Modular**. En las etapas iniciales de un sistema, la sobrecarga de infraestructura de los microservicios reduce la productividad del equipo sin ofrecer un retorno de inversión inmediato. El Monolito Modular permite acotar el alcance, desarrollar rápidamente el prototipo y cumplir con los escenarios de calidad aplicando las siguientes tácticas internas:
-- **Ingesta Asincrónica (QA-01):** Procesamiento en segundo plano (*Background Workers* / Cola de Tareas en Memoria) dentro del mismo ejecutable.
+- **Ingesta Asincrónica (QA-01):** Procesamiento en segundo plano (*Background Workers* / cola persistente de tareas en PostgreSQL (tabla outbox `ingestion_events`)) dentro del mismo ejecutable.
 - **Aislamiento Analítico (QA-04):** Segregación lógica de datos (CQRS a nivel de base de datos), ejecutando las consultas analíticas pesadas sobre una réplica de lectura o esquema separado.
 - **Resiliencia a Terceros (QA-07):** Implementación del patrón Corta-circuitos (*Circuit Breaker*) y reintentos en memoria dentro del módulo de adaptadores externos.
 
@@ -220,7 +220,7 @@ graph TD
     Controllers --> ItineraryModule
     Controllers --> AnalyticsModule
 
-    WorkerIngestion -->|"Cola de Tareas en Memoria"| ItineraryModule
+    WorkerIngestion -->|"cola persistente de tareas en PostgreSQL (tabla outbox `ingestion_events`)"| ItineraryModule
     AdaptersProvider -->|"Llamada Interna"| ItineraryModule
 
     AuthModule --> DB_OLTP
@@ -263,7 +263,7 @@ graph TB
             C2["💻 <b>Clientes Externos</b><br/>Navegador web y app móvil que consumen la API"]:::client
             C3["🚪 <b>Controladores API</b><br/>Punto de entrada que enruta hacia los módulos"]:::gateway
             C4["🧩 <b>Módulos Internos</b><br/>Subdominios con responsabilidades desacopladas<br/>(incluye procesamiento asincrónico)"]:::module
-            C5[("🗄️ <b>Base de Datos</b><br/>OLTP principal y esquema / réplica OLAP")]:::db
+            C5[("🗄️ <b>Base de Datos</b><br/>OLTP principal y esquema OLAP aislado (réplica física: objetivo)")]:::db
             C1 ~~~ C2 ~~~ C3 ~~~ C4 ~~~ C5
         end
 
@@ -271,9 +271,9 @@ graph TB
             direction TB
             A1["Cliente"]:::desc -->|"HTTPS / REST"| B1["Controladores"]:::desc
             A2["Controladores"]:::desc -->|"Enrutamiento"| B2["Módulo"]:::desc
-            A3["Worker / Adaptador"]:::desc -->|"Cola en memoria / Llamada interna"| B3["Módulo"]:::desc
+            A3["Worker / Adaptador"]:::desc -->|"Outbox PostgreSQL (cola persistente) / Llamada interna"| B3["Módulo"]:::desc
             A4["Módulo"]:::desc -->|"Acceso a datos"| B4[("OLTP")]:::db
-            A5["Módulo Analítica"]:::desc -.->|"Lectura aislada / Réplica"| B5[("OLAP")]:::db
+            A5["Módulo Analítica"]:::desc -.->|"Lectura aislada (pool solo lectura; réplica física: objetivo)"| B5[("OLAP")]:::db
         end
     end
 
@@ -299,8 +299,10 @@ https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90-Iteracion
 ## Paso 7: Evaluar el Diseño y Analizar el Tablero Design Kanban
 |  Driver | Estado | Análisis de Cobertura en Iteración 1 |
 | :--- | :--- | :--- |
-| **CON-03** | Completo | Resuelto mediante la elección del Monolito Modular como estilo base. |
-| **CON-02** | Completo | Resuelto mediante la capa de Controllers que expone endpoints REST estandarizados. |
-| **US-01..03** | Parcial | Se asignó el módulo `AuthModule`; sus estructuras internas se refinarán. |
-| **US-04..06 / US-11..17 / US-30..31** | Parcial | Se identificaron los módulos responsables (`ItineraryModule`, `WorkerIngestion`, etc.). |
-| **QA-01 / QA-02 / QA-04 / QA-05** | Sin terminar | Pasan al backlog prioritario para ser abordados en las siguientes iteraciones. |
+| **CON-01** | Refuerzo implementado (no seleccionado en el Paso 2) | Rate limiting por IP/endpoint y `X-API-Key` (`RATE_LIMIT_*`, `API_KEYS`, `WEB_API_KEY`), junto con el modelo de datos particionable para el volumen nominal. |
+| **CON-03** | Completo | Resuelto mediante la elección del Monolito Modular y adaptadores anti-corrupción para correo y proveedores. |
+| **CON-02** | Completo | Resuelto mediante la capa de Controllers y el modelo canónico de reservas compartido por ingesta, proveedores y carga manual. |
+| **CON-06** | Refuerzo implementado (no seleccionado en el Paso 2) | `api/openapi.yaml` y `api/asyncapi.yaml` parsean y la paridad OpenAPI ↔ router se valida en tests. |
+| **US-01..03** | Implementado (prototipo) | `AuthModule`: registro, login JWT RS256, refresh rotativo, denylist de `jti` y aislamiento por `user_id`. |
+| **US-04..06 / US-11..17 / US-30..31** | Implementado (prototipo) | Módulos `WorkerIngestion`, `ProviderSync`, `ItineraryModule` y `AnalyticsModule`; recubiertos por el smoke E2E. Las iteraciones posteriores los refinan. |
+| **QA-01 / QA-02 / QA-04 / QA-05** | Implementado en prototipo (SLA no medido) | Ingesta asíncrona con outbox persistente, SPA embebida, esquema analítico separado (pool de solo lectura sobre la misma BD), healthchecks y circuit breakers. No hay benchmarks de ≤ 800 ms ni verificación del SLA 99,988 %; la conmutación automática pertenece a la topología objetivo de la Iteración 3. |

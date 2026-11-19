@@ -7,7 +7,7 @@
   - **Restricciones Técnicas:** `CON-03`, `CON-06`.
   - **Atributos a preservar:** `QA-02`, `QA-04`, `QA-07`, `QA-08`, `QA-15` y `QA-19`.
 
-> **Nota de numeración:** en esta iteración `CON-03` se usa con el sentido **histórico** de "simplicidad operativa" (ver `Home.md`); el `CON-03` canónico del Paso 1 es **compatibilidad con interfaces externas**. La simplicidad operativa no tiene ID propio en `Restricciones.md`.
+
 
 ---
 
@@ -290,11 +290,10 @@ sequenceDiagram
     participant OLAP as 📈 DB_OLAP
 
     rect rgba(79, 195, 247, 0.12)
-        Note over Client, DB: 🎯 Flujo 1: Consulta de Recomendaciones Personalizadas (QA-24, QA-15)
+        Note over Client, DB: 🎯 Flujo 1: Consulta de Recomendaciones Personalizadas (QAS-24, QAS-15)
         Client->>Filter: GET /recommendations con Bearer JWT
         Filter->>Filter: Validar firma y vigencia en memoria
-        Filter->>Redis: GET auth:jti:<jti> (denylist)
-        alt ✅ Token válido y no revocado
+        alt ✅ Token válido
             Filter->>Reco: Solicitar recomendaciones del usuario_id del token
             Reco->>Redis: Buscar resultado en caché del usuario
             alt Caché con resultado vigente
@@ -307,15 +306,13 @@ sequenceDiagram
                 Reco->>Redis: Guardar resultado con TTL
             end
             Reco-->>Client: HTTP 200 OK con recomendaciones separadas de los viajes
-        else ❌ Token inválido, vencido o revocado
+        else ❌ Token inválido o vencido
             Filter-->>Client: HTTP 401 Unauthorized
-        else ⚠️ Denylist no disponible
-            Filter-->>Client: HTTP 503 revocation_unavailable (fail-closed)
         end
     end
 
     rect rgba(102, 187, 106, 0.12)
-        Note over Client, DB: 🔁 Flujo 2: Refinamiento Inmediato por Feedback (QA-25, US-28, US-37)
+        Note over Client, DB: 🔁 Flujo 2: Refinamiento Inmediato por Feedback (QAS-25, US-28, US-37)
         Client->>Filter: POST /recommendations/id/feedback (interés, descarte o ajuste)
         Filter->>Inter: Registrar feedback del usuario_id del token
         Inter->>DB: Guardar señal y marcar descartada por usuario_id
@@ -326,21 +323,23 @@ sequenceDiagram
     end
 
     rect rgba(255, 183, 77, 0.14)
-        Note over Batch, OLAP: 🧠 Flujo 3: Reentrenamiento por Lotes sobre Datos Seudonimizados (QA-04, QA-19)
-        DB-->>OLAP: Replicación asíncrona de las señales ya seudonimizadas (objetivo; en el prototipo, mismo Postgres)
+        Note over Batch, OLAP: 🧠 Flujo 3: Reentrenamiento por Lotes sobre Datos Anonimizados (QAS-04, QAS-19)
+        DB-->>OLAP: Replicación asíncrona de las señales ya anonimizadas
         Batch->>Redis: Adquirir lock distribuido (un solo nodo ejecuta)
-        Batch->>OLAP: Leer señales seudonimizadas
-        Batch->>Batch: Reentrenar el modelo heurístico de afinidades
-        Batch->>Adapter: Obtener catálogo de la agencia
+        Batch->>OLAP: Leer señales anonimizadas
+        Batch->>Batch: Reentrenar el modelo global
+        Batch->>Adapter: Obtener catálogo y alternativas de la agencia y proveedores
         alt Circuito CERRADO (operación normal)
             Adapter-->>Batch: Catálogo actualizado
-        else Circuito ABIERTO (agencia caída)
+        else Circuito ABIERTO (agencia o proveedor caído)
             Adapter-->>Batch: Último catálogo en caché (stale data)
         end
         Batch->>Redis: Publicar snapshot del modelo y pool de candidatos
         Batch->>Redis: Liberar lock
     end
 ```
+
+
 
 
 

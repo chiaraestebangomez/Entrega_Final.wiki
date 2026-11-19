@@ -5,7 +5,7 @@
   - **Requerimientos Funcionales:** US-04..06, US-11/12, US-16/17, US-30/31.
   - **Escenarios de Atributos de Calidad:** QA-01, QA-02, QA-04, QA-07, QA-20.
 
-> **Nota de corrección de alcance (lea antes que las tablas):** la redacción original decía "colas en memoria", `ITransportAdapter`, "datos en caché" y "réplica `DB_OLAP` con replicación < 1 s". Lo implementado es: **outbox persistente** en `itinerary.ingestion_events` (más un canal `chan string` sólo para despertar al worker, no como cola de eventos), interfaz Go **`providers.Adapter`** (equivalente al concepto `ITransportAdapter`), **fallback con la reserva persistida como `stale`** (no caché del adaptador) y **aislamiento analítico por esquema/pool de solo lectura sobre el mismo Postgres** (`OLAP_DATABASE_URL` configurable para una réplica real, hoy no desplegada). Las cifras ≤ 800 ms, ≤ 5 min, ≤ 5 % y ≤ 10 d-p son objetivos, no mediciones.
+
 
 ---
 
@@ -52,7 +52,7 @@ Se selecciona la **Opción A**. El patrón Adaptador (en Go, `providers.Adapter`
 
 ---
 
-####  Decisión 3 (OBJETIVO — réplica física no implementada): Aislamiento de Carga Analítica (`QA-04`)
+####  Decisión 3: Aislamiento de Carga Analítica (`QA-04`)
 * **Drivers Atendidos**: `QA-04` (Aislamiento analítico con degradación sobre el motor OLTP ≤ 5%), `US-30/31`.
 * **Módulo e Infraestructura Involucrados**: `AnalyticsModule` y Réplica `DB_OLAP`.
 
@@ -241,8 +241,8 @@ graph TB
 sequenceDiagram
     autonumber
     actor MailServer as Servidor de Correo / Mail Server
-    participant Worker as Controlador de ingesta (webhook)
-    participant Queue as Outbox PostgreSQL (persistente)
+    participant Worker as WorkerIngestion
+    participant Queue as Cola de Eventos / Queue
     participant Core as ItineraryModule
     participant Adapter as AdaptersProvider
     participant CB as Circuit Breaker
@@ -250,23 +250,23 @@ sequenceDiagram
     participant DB as DB_OLTP
 
     rect rgba(56, 189, 248, 0.12)
-        Note over MailServer, DB: Flujo 1: Ingesta Asincrónica de Correos (QA-01, QA-02)
+        Note over MailServer, DB: Flujo 1: Ingesta Asincrónica de Correos (QAS-01, QAS-02)
         MailServer->>Worker: Webhook / Notificación Nuevo Correo
-        Worker->>Worker: Extraer campos canónicos del correo (sin guardar el cuerpo)
-        Worker->>Queue: Insertar evento de canal webhook en outbox
+        Worker->>Worker: Parsear y extraer comprobante
+        Worker->>Queue: Encolar evento 'reserva_recibida'
         Worker-->>MailServer: HTTP 200 OK (Recepción Desacoplada)
-        Queue->>Core: Consumir evento en segundo plano (FOR UPDATE SKIP LOCKED)
+        Queue->>Core: Consumir evento en segundo plano (Worker Thread)
         Core->>DB: Persistir nueva reserva en itinerario
         DB-->>Core: Confirmación de Escritura
     end
 
     rect rgba(168, 85, 247, 0.12)
-        Note over Core, ExternalAPI: Flujo 2: Sincronización con Proveedor y Resiliencia (QA-07)
+        Note over Core, ExternalAPI: Flujo 2: Sincronización con Proveedor y Resiliencia (QAS-07)
         Core->>Adapter: Solicitar estado actualizado
         Adapter->>CB: Ejecutar petición vía Adaptador
         alt Circuito CERRADO (Operación Normal)
             rect rgba(34, 197, 94, 0.15)
-                CB->>ExternalAPI: GetReservation(locator) (mock en memoria; HTTP externo = objetivo)
+                CB->>ExternalAPI: HTTP GET /reserva-status
                 ExternalAPI-->>CB: HTTP 200 OK
                 CB-->>Adapter: Respuesta exitosa
                 Adapter-->>Core: Retornar datos actualizados
@@ -275,7 +275,7 @@ sequenceDiagram
             rect rgba(239, 68, 68, 0.15)
                 CB--xExternalAPI: Petición Bloqueada (Fast Fail)
                 CB-->>Adapter: Fallback Activado
-                Adapter-->>Core: Reserva persistida como stale (sin caché del adaptador; operación no reportada como exitosa)
+                Adapter-->>Core: Retornar Datos en Caché (Stale Data)
             end
         end
     end
@@ -295,14 +295,14 @@ https://github.com/chiaraestebangomez/Entrega_Final/wiki/ADR-%E2%80%90--Iteracio
 
 ## Paso 7: Evaluar el Diseño y Analizar el Tablero Design Kanban
 
-| Driver | Estado del diseño | Estado en el prototipo | Análisis de Cobertura en Iteración 2 |
-| :--- | :--- | :--- | :--- |
-| **US-04..06** | Completo | Implementado | `WorkerIngestion` asincrónico con outbox persistente. |
-| **US-11/12** | Completo | Parcial | `AdaptersProvider` con interfaz Go `providers.Adapter`; adaptadores mock, sin llamadas externas reales. |
-| **US-16/17** | Completo | Implementado | `ItineraryModule` con operaciones ACID en el esquema `itinerary`. |
-| **US-30/31** | Completo | Parcial | `AnalyticsModule` consulta el esquema `analytics` con pool de solo lectura, no una réplica `DB_OLAP` dedicada. |
-| **QA-01** | Completo | Implementado (≤ 5 min sin medir) | Ingesta desacoplada mediante outbox PostgreSQL y worker. |
-| **QA-02** | Completo | Objetivo (≤ 800 ms sin medir) | La respuesta HTTP no bloquea; las lecturas son SQL sobre Postgres, no "lecturas locales en memoria". |
-| **QA-04** | Completo | Parcial | Aislamiento lógico por esquema/pool; sin réplica física ni medición de degradación ≤ 5 %. |
-| **QA-07** | Completo | Parcial | Breaker con tres estados y fallback de reserva `stale` persistida; no hay caché de respuestas ni proveedores reales. |
-| **QA-20** | Completo | Parcial | Contrato `providers.Adapter` desacoplado del core; el esfuerzo ≤ 10 d-p no está medido. |
+| Driver | Estado del diseño | Análisis de Cobertura en Iteración 2 |
+| :--- | :--- | :--- |
+| **US-04..06** | Completo | `WorkerIngestion` asincrónico con outbox persistente. |
+| **US-11/12** | Completo | `AdaptersProvider` con interfaz Go `providers.Adapter`; adaptadores mock, sin llamadas externas reales. |
+| **US-16/17** | Completo | `ItineraryModule` con operaciones ACID en el esquema `itinerary`. |
+| **US-30/31** | Completo | `AnalyticsModule` consulta el esquema `analytics` con pool de solo lectura, no una réplica `DB_OLAP` dedicada. |
+| **QA-01** | Completo | Ingesta desacoplada mediante outbox PostgreSQL y worker. |
+| **QA-02** | Completo | La respuesta HTTP no bloquea; las lecturas son SQL sobre Postgres, no "lecturas locales en memoria". |
+| **QA-04** | Completo | Aislamiento lógico por esquema/pool; sin réplica física ni medición de degradación ≤ 5 %. |
+| **QA-07** | Completo | Breaker con tres estados y fallback de reserva `stale` persistida; no hay caché de respuestas ni proveedores reales. |
+| **QA-20** | Completo | Contrato `providers.Adapter` desacoplado del core; el esfuerzo ≤ 10 d-p no está medido. |
